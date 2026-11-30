@@ -1,0 +1,53 @@
+@model AerolineaVIP_Core.Models.Vuelo
+
+@{
+    ViewData["Title"] = "Editar vuelo";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-dark mb-1">PROGRAMACIÓN</span>
+        <h2 class="mb-1">Editar vuelo</h2>
+        <p class="text-muted mb-0">La ruta, la frecuencia y la aeronave se copian dentro del vuelo al guardar.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Volver a vuelos</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@Model._id" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="_id" />
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="frecuenciaIdSql" class="form-label fw-semibold"></label>
+                    <select asp-for="frecuenciaIdSql" class="form-select" asp-items="ViewBag.Frecuencias">
+                        <option value="">-- Seleccione --</option>
+                    </select>
+                    <span asp-validation-for="frecuenciaIdSql" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="fechaOperacion" class="form-label fw-semibold"></label>
+                    <input asp-for="fechaOperacion" class="form-control" />
+                    <span asp-validation-for="fechaOperacion" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="aeronaveId" class="form-label fw-semibold"></label>
+                    <select asp-for="aeronaveId" class="form-select" asp-items="ViewBag.Aeronaves">
+                        <option value="">-- Sin asignar --</option>
+                    </select>
+                    <span asp-validation-for="aeronaveId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="estado" class="form-label fw-semibold"></label>
+                    <select asp-for="estado" class="form-select" asp-items="ViewBag.Estados"></select>
+                    <span asp-validation-for="estado" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-vip">Guardar</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

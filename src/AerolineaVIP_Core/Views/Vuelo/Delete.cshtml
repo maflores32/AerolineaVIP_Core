@@ -1,0 +1,36 @@
+@model AerolineaVIP_Core.Models.Vuelo
+
+@{
+    ViewData["Title"] = "Eliminar vuelo";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-dark mb-1">PROGRAMACIÓN</span>
+        <h2 class="mb-1">Eliminar vuelo</h2>
+        <p class="text-muted mb-0">¿Seguro que desea eliminar este vuelo?</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Volver a vuelos</a>
+</div>
+
+<div class="alert alert-warning" role="alert">Un vuelo con asientos asignados o incluido en un itinerario no se puede eliminar.</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Ruta</dt><dd class="col-sm-9">@Model.RutaTexto</dd>
+            <dt class="col-sm-3">Fecha</dt><dd class="col-sm-9">@Model.DiaTexto @Model.FechaTexto</dd>
+            <dt class="col-sm-3">Horario</dt><dd class="col-sm-9">@Model.HorarioTexto</dd>
+            <dt class="col-sm-3">Aeronave</dt><dd class="col-sm-9">@Model.AeronaveTexto</dd>
+            <dt class="col-sm-3">Estado</dt><dd class="col-sm-9">@Model.estado</dd>
+        </dl>
+    </div>
+    <div class="card-footer bg-white">
+        <form asp-action="Delete" asp-route-id="@Model._id" method="post">
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <input type="hidden" asp-for="_id" />
+            <button type="submit" class="btn btn-outline-danger">Eliminar vuelo</button>
+            <a asp-action="Index" class="btn btn-outline-secondary ms-2">Cancelar</a>
+        </form>
+    </div>
+</div>

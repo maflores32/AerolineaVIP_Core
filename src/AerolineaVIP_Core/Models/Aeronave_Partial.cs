@@ -1,9 +1,10 @@
+using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace AerolineaVIP_Core.Models
 {
-    [MetadataType(typeof(AeronaveMetadata))]
+    [ModelMetadataType(typeof(AeronaveMetadata))]
     public partial class Aeronave : IValidatableObject
     {
         [BsonIgnore] public string ModeloTexto => modelo == null ? "—" : modelo.fabricante + " " + modelo.nombre;

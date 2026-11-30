@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -5,7 +6,7 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace AerolineaVIP_Core.Models
 {
-    [MetadataType(typeof(CompraMetadata))]
+    [ModelMetadataType(typeof(CompraMetadata))]
     public partial class Compra : IValidatableObject
     {
         [BsonIgnore] public string FechaTexto => fechaCompra.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);

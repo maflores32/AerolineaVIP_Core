@@ -1,44 +1,35 @@
-﻿@using Microsoft.AspNetCore.Identity
-@using Microsoft.Extensions.DependencyInjection
+@using Microsoft.AspNetCore.Identity
+@using AerolineaVIP_Core.Roles
 @inject SignInManager<IdentityUser> SignInManager
-@inject UserManager<IdentityUser> UserManager
-@inject IServiceProvider ServiceProvider
-@inject IHttpContextAccessor HttpContextAccessor
 
 <ul class="navbar-nav">
 @if (SignInManager.IsSignedIn(User))
 {
-    // Obtener el Id del usuario logueado
-    var IdUsuario = UserManager.GetUserId(User);
-
-    // Obtener los datos del usuario logueado
-    var gestorUsuarios = ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
-    var objUser = await gestorUsuarios.FindByIdAsync(IdUsuario!);
-
-    // Serializar el objeto a JSON para guardar toda la información del usuario en una sola variable de sesión
-    var userJson = System.Text.Json.JsonSerializer.Serialize(objUser);
-
-    // Guardar los datos del usuario en una variable de sesión
-    HttpContextAccessor.HttpContext!.Session.SetString("User", userJson);
-
-    var nombre = objUser!.UserName;
+    // Rol(es) del usuario para mostrarlo junto al nombre (los roles vienen en la cookie de sesión)
+    var rolesUsuario = NombresRol.Todos.Where(r => User.IsInRole(r)).Select(NombresRol.Descripcion).ToList();
 
     <li class="nav-item">
-        <a  class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @User.Identity?.Name!</a>
+        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Mi cuenta">
+            Hola, @User.Identity?.Name
+            @if (rolesUsuario.Any())
+            {
+                <span class="badge bg-secondary ms-1">@string.Join(", ", rolesUsuario)</span>
+            }
+        </a>
     </li>
     <li class="nav-item">
-        <form  class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-            <button  type="submit" class="nav-link btn btn-link text-dark">Logout</button>
+        <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+            <button type="submit" class="nav-link btn btn-link text-dark">Cerrar sesión</button>
         </form>
     </li>
 }
 else
 {
     <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">Register</a>
+        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">Registrarse</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Login</a>
+        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Iniciar sesión</a>
     </li>
 }
 </ul>

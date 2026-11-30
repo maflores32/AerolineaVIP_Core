@@ -119,27 +119,9 @@ builder.Services.AddSession(options =>
 });
 
 var app = builder.Build();
-app.UseSession();
-
-//******************** Creación automática de roles y usuarios ********************
-
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-    try
-    {
-        await RolesUsuarios.InitializeRoles(services);
-    }
-    catch (Exception ex)
-    {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Error al inicializar roles.");
-    }
-}
-
-//************************************************************************************
 
 //************** Aplicar Migraciones Automáticamente **********************
+// IMPORTANTE: Se hace PRIMERO para crear las tablas de Identity
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
@@ -157,6 +139,23 @@ using (var scope = app.Services.CreateScope())
 }
 //***********************************************************************
 
+//******************** Creación automática de roles y usuarios ********************
+// IMPORTANTE: Se hace DESPUÉS de las migraciones para que las tablas ya existan
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        await RolesUsuarios.InitializeRoles(services);
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "Error al inicializar roles.");
+    }
+}
+//************************************************************************************
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -171,6 +170,8 @@ else
 
 app.UseHttpsRedirection();
 app.UseRouting();
+
+app.UseSession();
 
 /*
     Habilita la autenticación.

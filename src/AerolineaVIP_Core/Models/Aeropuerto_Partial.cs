@@ -1,9 +1,10 @@
+using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace AerolineaVIP_Core.Models
 {
-    [MetadataType(typeof(AeropuertoMetadata))]
+    [ModelMetadataType(typeof(AeropuertoMetadata))]
     public partial class Aeropuerto
     {
         [BsonIgnore] public string EstadoTexto => activo ? "Activo" : "Inactivo";

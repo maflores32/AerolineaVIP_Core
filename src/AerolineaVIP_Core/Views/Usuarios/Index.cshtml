@@ -1,4 +1,4 @@
-﻿@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityUser>
+@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityUser>
 
 @{
     ViewData["Title"] = "Gestión de Usuarios y Roles";
@@ -9,6 +9,10 @@
 <div class="container mt-4">
     <h2 class="mb-4 fw-bold">Gestión de Usuarios y Roles</h2>
 
+    @if (TempData["Exito"] != null)
+    {
+        <div class="alert alert-success" role="status">@TempData["Exito"]</div>
+    }
     <table class="table align-middle">
         <thead style="background-color: #212529; color: white;">
             <tr>

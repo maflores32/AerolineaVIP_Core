@@ -18,6 +18,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using AerolineaVIP_Core.Roles;
 
 namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
 {
@@ -64,6 +66,9 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
         /// </summary>
         public IList<AuthenticationScheme> ExternalLogins { get; set; }
 
+        // Roles que un visitante puede elegir (lista blanca del servidor: nunca Administrador ni SuperUsuario)
+        public SelectList RolesDisponibles { get; set; }
+
         /// <summary>
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
         ///     directly from your code. This API may change or be removed in future releases.
@@ -75,24 +80,29 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
             //******************** Campo para ingresar el nombre de usuario ******************
-            [Required]
+            [Required(ErrorMessage = "El nombre de usuario es obligatorio.")]
             [Display(Name = "Usuario")]
             public string UserName { get; set; }
             //******************************************************************************
 
-            [Required]
-            [EmailAddress]
+            [Required(ErrorMessage = "El correo electrónico es obligatorio.")]
+            [EmailAddress(ErrorMessage = "El correo electrónico no tiene un formato válido.")]
             [Display(Name = "Email")]
             public string Email { get; set; }
+
+            // Selección de rol en el registro. Se valida en el servidor contra NombresRol.AutoRegistro.
+            [Required(ErrorMessage = "Seleccione un rol.")]
+            [Display(Name = "Rol")]
+            public string Rol { get; set; }
 
             /// <summary>
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
             [Required]
-            [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 3)]
+            [StringLength(100, ErrorMessage = "La contraseña debe tener entre {2} y {1} caracteres.", MinimumLength = 3)]
             [DataType(DataType.Password)]
-            [Display(Name = "Password")]
+            [Display(Name = "Contraseña")]
             public string Password { get; set; }
 
             /// <summary>
@@ -100,22 +110,36 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
             [DataType(DataType.Password)]
-            [Display(Name = "Confirm password")]
-            [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
+            [Display(Name = "Confirmar contraseña")]
+            [Compare("Password", ErrorMessage = "La contraseña y su confirmación no coinciden.")]
             public string ConfirmPassword { get; set; }
         }
-
 
         public async Task OnGetAsync(string returnUrl = null)
         {
             ReturnUrl = returnUrl;
+            Input = new InputModel { Rol = NombresRol.Pasajero };
+            CargarRoles();
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+        }
+
+        private void CargarRoles()
+        {
+            RolesDisponibles = new SelectList(
+                NombresRol.AutoRegistro.Select(r => new { Valor = r, Texto = NombresRol.Descripcion(r) }),
+                "Valor", "Texto", Input?.Rol);
         }
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
             returnUrl ??= Url.Content("~/");
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+            // SEGURIDAD: el rol elegido se valida en el servidor. Un visitante nunca puede registrarse
+            // como Administrador, SuperUsuario ni Counter aunque manipule el formulario.
+            if (!string.IsNullOrEmpty(Input?.Rol) && !NombresRol.AutoRegistro.Contains(Input.Rol))
+            {
+                ModelState.AddModelError("Input.Rol", "El rol seleccionado no está permitido para el registro público.");
+            }
             if (ModelState.IsValid)
             {
                 var user = CreateUser();
@@ -128,6 +152,17 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
                 if (result.Succeeded)
                 {
                     _logger.LogInformation("User created a new account with password.");
+
+                    // RN-R02: todo usuario tiene al menos un rol. Se asigna el rol validado.
+                    var rolResult = await _userManager.AddToRoleAsync(user, Input.Rol);
+                    if (!rolResult.Succeeded)
+                    {
+                        // Sin rol no se deja la cuenta creada
+                        await _userManager.DeleteAsync(user);
+                        ModelState.AddModelError(string.Empty, "No se pudo asignar el rol. Intente nuevamente.");
+                        CargarRoles();
+                        return Page();
+                    }
 
                     var userId = await _userManager.GetUserIdAsync(user);
                     var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
@@ -158,6 +193,7 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
             }
 
             // If we got this far, something failed, redisplay form
+            CargarRoles();
             return Page();
         }
 

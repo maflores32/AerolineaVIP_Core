@@ -1,4 +1,4 @@
-﻿@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityRole>
+@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityRole>
 
 @{
     ViewData["Title"] = "Gestión de Roles";
@@ -11,15 +11,6 @@
         <h2 class="fw-bold">Gestión de Roles</h2>
         <p class="text-muted">Administra los roles disponibles en el sistema de Aerolínea VIP</p>
     </div>
-
-    <!-- Mostrar alertas de error provenientes del Controlador -->
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            @TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    }
 
     <div class="d-flex justify-content-end mb-3">
         <a asp-action="Create" class="btn btn-success rounded-pill px-4 shadow-sm">

@@ -1,33 +1,91 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace AerolineaVIP_Core.Models
 {
-    [MetadataType(typeof(VueloMetadata))]
-    public partial class Vuelo : IValidatableObject
+    // CLASE PARCIAL de Vuelo (Guía 2 - Paso 1.3)
+    // [ModelMetadataType] une esta clase con VueloMetadata: ASP.NET lee las
+    // validaciones de allí como si estuvieran escritas en la entidad.
+    // NOTA: en ASP.NET Core se usa ModelMetadataType (no [MetadataType]).
+    [ModelMetadataType(typeof(VueloMetadata))]
+    public partial class Vuelo
     {
+        // ---------- CAMPOS DEL FORMULARIO (no se guardan en MongoDB) ----------
+        [BsonIgnore]
+        public int? frecuenciaIdSql { get; set; }
+
+        [BsonIgnore]
+        public string? aeronaveId { get; set; }
+
+
+        // Clase de apoyo para mostrar el mapa de asientos en Details
+        public class AsientoVuelo
+        {
+            public string Codigo { get; set; } = "";
+            public string Ubicacion { get; set; } = "";
+            public bool Ocupado { get; set; }
+            public string EstadoTexto => Ocupado ? "Ocupado" : "Disponible";
+            public string ClaseEstado => Ocupado ? "text-bg-danger" : "text-bg-success";
+        }
+
+        // ---------- LÓGICA DE NEGOCIO (cálculos) ----------
         private static readonly string[] Dias = { "", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo" };
 
-        // ---------- Cálculos (no se guardan en Mongo) ----------
-        [BsonIgnore] public int AsientosOcupados { get; set; }
-        [BsonIgnore] public List<AsientoVuelo> Asientos { get; set; } = new();
-        [BsonIgnore] public decimal Precio => ruta.tarifaReferencial;
-        [BsonIgnore] public string PrecioTexto => "$ " + Precio.ToString("N2", CultureInfo.InvariantCulture);
-        [BsonIgnore] public string RutaTexto => ruta.origen.codigoIATA + " → " + ruta.destino.codigoIATA;
-        [BsonIgnore] public string OrigenTexto => ruta.origen.nombre + " (" + ruta.origen.localidad + ")";
-        [BsonIgnore] public string DestinoTexto => ruta.destino.nombre + " (" + ruta.destino.localidad + ")";
-        [BsonIgnore] public string FechaTexto => fechaOperacion.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-        [BsonIgnore] public string DiaTexto => frecuencia.diaSemana >= 1 && frecuencia.diaSemana <= 7 ? Dias[frecuencia.diaSemana] : "";
-        [BsonIgnore] public string HorarioTexto => Hora(frecuencia.horaSalida) + " - " + Hora(frecuencia.horaLlegada);
-        [BsonIgnore] public bool TieneAeronave => aeronave != null;
-        [BsonIgnore] public string AeronaveTexto => aeronave == null ? "Sin aeronave asignada" : aeronave.matricula + " · " + aeronave.fabricante + " " + aeronave.modelo;
-        [BsonIgnore] public int? Capacidad => aeronave?.capacidadAsientos;
-        [BsonIgnore] public int? AsientosDisponibles => aeronave == null ? null : Math.Max(0, aeronave.capacidadAsientos - AsientosOcupados);
-        [BsonIgnore] public string DisponibilidadTexto => AsientosDisponibles == null ? "Sin aeronave" : AsientosDisponibles + " de " + Capacidad;
-        [BsonIgnore] public string ClaseDisponibilidad => AsientosDisponibles == null ? "text-bg-secondary" : AsientosDisponibles == 0 ? "text-bg-danger" : "text-bg-success";
+        [BsonIgnore, ValidateNever]
+        public int AsientosOcupados { get; set; }
 
-        private static string Hora(string hora) => hora != null && hora.Length >= 5 ? hora.Substring(0, 5) : hora ?? "";
+        [BsonIgnore, ValidateNever]
+        public List<AsientoVuelo> Asientos { get; set; } = new();
+
+        [BsonIgnore, ValidateNever]
+        public decimal Precio => ruta.tarifaReferencial;
+
+        [BsonIgnore, ValidateNever]
+        public string PrecioTexto => "$ " + Precio.ToString("N2", CultureInfo.InvariantCulture);
+
+        [BsonIgnore, ValidateNever]
+        public string RutaTexto => ruta.origen.codigoIATA + " → " + ruta.destino.codigoIATA;
+
+        [BsonIgnore, ValidateNever]
+        public string OrigenTexto => ruta.origen.nombre + " (" + ruta.origen.localidad + ")";
+
+        [BsonIgnore, ValidateNever]
+        public string DestinoTexto => ruta.destino.nombre + " (" + ruta.destino.localidad + ")";
+
+        [BsonIgnore, ValidateNever]
+        public string FechaTexto => fechaOperacion.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+        [BsonIgnore, ValidateNever]
+        public string DiaTexto => frecuencia.diaSemana >= 1 && frecuencia.diaSemana <= 7 ? Dias[frecuencia.diaSemana] : "";
+
+        [BsonIgnore, ValidateNever]
+        public string HorarioTexto => Hora(frecuencia.horaSalida) + " - " + Hora(frecuencia.horaLlegada);
+
+        [BsonIgnore, ValidateNever]
+        public bool TieneAeronave => aeronave != null;
+
+        [BsonIgnore, ValidateNever]
+        public string AeronaveTexto => aeronave == null ? "Sin aeronave asignada" : aeronave.matricula + " · " + aeronave.fabricante + " " + aeronave.modelo;
+
+        [BsonIgnore, ValidateNever]
+        public int? Capacidad => aeronave?.capacidadAsientos;
+
+        [BsonIgnore, ValidateNever]
+        public int? AsientosDisponibles => aeronave == null ? null : Math.Max(0, aeronave.capacidadAsientos - AsientosOcupados);
+
+        [BsonIgnore, ValidateNever]
+        public string DisponibilidadTexto => AsientosDisponibles == null ? "Sin aeronave" : AsientosDisponibles + " de " + Capacidad;
+
+        [BsonIgnore, ValidateNever]
+        public string ClaseDisponibilidad => AsientosDisponibles == null ? "text-bg-secondary" : AsientosDisponibles == 0 ? "text-bg-danger" : "text-bg-success";
+
+        private static string Hora(string hora)
+        {
+            return hora != null && hora.Length >= 5 ? hora.Substring(0, 5) : hora ?? "";
+        }
 
         // Cuenta cuántos asientos ocupa cada vuelo y lo asigna a cada vuelo de la lista
         public static void CalcularOcupacion(IEnumerable<Vuelo> vuelos, IEnumerable<Asignacion> asignacionesQueOcupan)
@@ -63,52 +121,42 @@ namespace AerolineaVIP_Core.Models
                     })
                     .ToList();
         }
-
-        // ---------- Validación de negocio en servidor (RF-051) ----------
-        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-        {
-            if (ruta == null || ruta.origen == null || ruta.destino == null)
-            {
-                yield return new ValidationResult("La ruta es obligatoria.", new[] { nameof(ruta) });
-                yield break;
-            }
-            if (ruta.origen.aeropuertoId == ruta.destino.aeropuertoId)
-                yield return new ValidationResult("El origen y el destino deben ser distintos.", new[] { nameof(ruta) });
-            if (frecuencia == null)
-            {
-                yield return new ValidationResult("La frecuencia es obligatoria.", new[] { nameof(frecuencia) });
-                yield break;
-            }
-            if (frecuencia.diaSemana < 1 || frecuencia.diaSemana > 7)
-                yield return new ValidationResult("El día de la semana debe estar entre 1 (lunes) y 7 (domingo).", new[] { nameof(frecuencia) });
-            if (!HoraValida(frecuencia.horaSalida) || !HoraValida(frecuencia.horaLlegada))
-                yield return new ValidationResult("Las horas deben tener formato HH:mm.", new[] { nameof(frecuencia) });
-        }
-
-        private static bool HoraValida(string? h) => TimeSpan.TryParseExact(h, @"hh\:mm", CultureInfo.InvariantCulture, out _);
-
-        // Asiento para el mapa de asientos (verde disponible / rojo ocupado)
-        public class AsientoVuelo
-        {
-            public string Codigo { get; set; } = "";
-            public string Ubicacion { get; set; } = "";
-            public bool Ocupado { get; set; }
-            public string EstadoTexto => Ocupado ? "Ocupado" : "Disponible";
-            public string ClaseEstado => Ocupado ? "text-bg-danger" : "text-bg-success";
-        }
     }
 
-    // ---------- Metadata: Data Annotations centralizadas ----------
+    // ---------- METADATA: validaciones y nombres para mostrar ----------
+    // Mismos nombres de propiedad que la entidad. Solo lleva Data Annotations.
     public class VueloMetadata
     {
-        [Display(Name = "Fecha")]
+        [Key]
+        [ValidateNever]
+        public string _id { get; set; } = default!;
+
+        [Display(Name = "Fecha de operación")]
         [Required(ErrorMessage = "La fecha de operación es obligatoria.")]
         [DataType(DataType.Date)]
         public DateTime fechaOperacion { get; set; }
 
         [Display(Name = "Estado")]
         [Required(ErrorMessage = "El estado es obligatorio.")]
-        [StringLength(20, ErrorMessage = "El estado no puede superar {1} caracteres.")]
+        [StringLength(20)]
         public string estado { get; set; } = default!;
+
+        [Display(Name = "Ruta")]
+        [ValidateNever]
+        public RutaVuelo ruta { get; set; } = default!;
+
+        [Display(Name = "Frecuencia")]
+        [ValidateNever]
+        public FrecuenciaVuelo frecuencia { get; set; } = default!;
+
+        [Display(Name = "Aeronave")]
+        public AeronaveVuelo? aeronave { get; set; }
+
+        [Display(Name = "Frecuencia (ruta, día y horario)")]
+        [Required(ErrorMessage = "Seleccione una frecuencia.")]
+        public int? frecuenciaIdSql { get; set; }
+
+        [Display(Name = "Aeronave")]
+        public string? aeronaveId { get; set; }
     }
 }

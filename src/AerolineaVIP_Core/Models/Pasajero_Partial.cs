@@ -1,10 +1,11 @@
+using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace AerolineaVIP_Core.Models
 {
-    [MetadataType(typeof(PasajeroMetadata))]
+    [ModelMetadataType(typeof(PasajeroMetadata))]
     public partial class Pasajero : IValidatableObject
     {
         [BsonIgnore] public List<ViajePasajero> Viajes { get; set; } = new();
@@ -50,10 +51,50 @@ namespace AerolineaVIP_Core.Models
         {
             if (tipoDocumento == null || string.IsNullOrWhiteSpace(tipoDocumento.codigo))
                 yield return new ValidationResult("Seleccione el tipo de documento.", new[] { nameof(tipoDocumento) });
+            // Cédula ecuatoriana: 10 dígitos y algoritmo de validación (módulo 10)
+            if (tipoDocumento != null && tipoDocumento.codigo == "CEDULA")
+            {
+                var errorCedula = ValidarCedulaEcuatoriana(numeroDocumento?.Trim());
+                if (errorCedula != null)
+                    yield return new ValidationResult(errorCedula, new[] { nameof(numeroDocumento) });
+            }
             if (fechaNacimiento != null && fechaNacimiento.Value.Date > DateTime.Today)
                 yield return new ValidationResult("La fecha de nacimiento no puede ser futura.", new[] { nameof(fechaNacimiento) });
             if (fechaNacimiento != null && fechaNacimiento.Value.Year < 1900)
                 yield return new ValidationResult("La fecha de nacimiento no es válida.", new[] { nameof(fechaNacimiento) });
+        }
+
+        // Validación de la cédula ecuatoriana (regla de negocio, vive en la clase parcial):
+        //  1. Exactamente 10 dígitos numéricos.
+        //  2. Dos primeros dígitos = provincia (01 a 24) o 30 (ecuatorianos registrados en el exterior).
+        //  3. El tercer dígito es menor que 6 (personas naturales).
+        //  4. Dígito verificador (módulo 10): coeficientes 2,1,2,1,2,1,2,1,2 sobre los 9 primeros dígitos;
+        //     si el producto supera 9 se resta 9; verificador = (10 - suma % 10) % 10.
+        // Devuelve null si es válida; si no, el mensaje de error para el usuario.
+        public static string? ValidarCedulaEcuatoriana(string? cedula)
+        {
+            if (string.IsNullOrWhiteSpace(cedula) || cedula.Length != 10 || !cedula.All(char.IsAsciiDigit))
+                return "La cédula debe tener exactamente 10 dígitos numéricos.";
+
+            int provincia = (cedula[0] - '0') * 10 + (cedula[1] - '0');
+            if (!((provincia >= 1 && provincia <= 24) || provincia == 30))
+                return "La cédula no es válida: el código de provincia (dos primeros dígitos) es incorrecto.";
+
+            if (cedula[2] - '0' >= 6)
+                return "La cédula no es válida: el tercer dígito debe ser menor que 6.";
+
+            int suma = 0;
+            for (int i = 0; i < 9; i++)
+            {
+                int producto = (cedula[i] - '0') * (i % 2 == 0 ? 2 : 1);
+                if (producto > 9) producto -= 9;
+                suma += producto;
+            }
+
+            if ((10 - suma % 10) % 10 != cedula[9] - '0')
+                return "La cédula no es válida: el dígito verificador no coincide.";
+
+            return null;
         }
 
         // Fila del historial de viajes del pasajero

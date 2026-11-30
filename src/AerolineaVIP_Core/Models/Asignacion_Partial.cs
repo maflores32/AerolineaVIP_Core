@@ -1,10 +1,11 @@
+using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace AerolineaVIP_Core.Models
 {
-    [MetadataType(typeof(AsignacionMetadata))]
+    [ModelMetadataType(typeof(AsignacionMetadata))]
     public partial class Asignacion
     {
         [BsonIgnore] public string ImporteTexto => "$ " + importeTramo.ToString("N2", CultureInfo.InvariantCulture);
