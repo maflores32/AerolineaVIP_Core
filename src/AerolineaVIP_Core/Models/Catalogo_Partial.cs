@@ -1,9 +1,10 @@
+using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace AerolineaVIP_Core.Models
 {
-    [MetadataType(typeof(CatalogoMetadata))]
+    [ModelMetadataType(typeof(CatalogoMetadata))]
     public partial class Catalogo : IValidatableObject
     {
         [BsonIgnore] public string ActivoTexto => (activo ?? activa ?? true) ? "Activo" : "Inactivo";

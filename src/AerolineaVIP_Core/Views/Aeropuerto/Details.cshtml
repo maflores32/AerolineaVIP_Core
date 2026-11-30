@@ -1,4 +1,5 @@
 @model AerolineaVIP_Core.Models.Aeropuerto
+@inject AerolineaVIP_Core.Roles.ServicioPermisos Permisos
 
 @{
     ViewData["Title"] = "Detalles del aeropuerto";
@@ -27,7 +28,10 @@
         </dl>
     </div>
     <div class="card-footer bg-white d-flex gap-2">
-        <a asp-action="Edit" asp-route-id="@Model._id" class="btn btn-vip">Editar</a>
+        @if (await Permisos.TienePermisoAsync(User, "Aeropuertos", "Actualizar"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model._id" class="btn btn-vip">Editar</a>
+        }
         <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
     </div>
 </div>

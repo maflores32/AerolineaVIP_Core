@@ -1,10 +1,11 @@
+using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace AerolineaVIP_Core.Models
 {
-    [MetadataType(typeof(RutaMetadata))]
+    [ModelMetadataType(typeof(RutaMetadata))]
     public partial class Ruta : IValidatableObject
     {
         [BsonIgnore] public string RutaTexto => origen.codigoIATA + " → " + destino.codigoIATA;
@@ -25,9 +26,9 @@ namespace AerolineaVIP_Core.Models
             {
                 if (f.diaSemana < 1 || f.diaSemana > 7)
                     yield return new ValidationResult("El día de la semana debe estar entre 1 y 7.", new[] { nameof(frecuencias) });
-                if (!TimeSpan.TryParseExact(f.horaSalida, @"hh\:mm", CultureInfo.InvariantCulture, out _) ||
-                    !TimeSpan.TryParseExact(f.horaLlegada, @"hh\:mm", CultureInfo.InvariantCulture, out _))
-                    yield return new ValidationResult("Las horas de la frecuencia deben tener formato HH:mm.", new[] { nameof(frecuencias) });
+                if (!TimeSpan.TryParse(f.horaSalida, CultureInfo.InvariantCulture, out _) ||
+                    !TimeSpan.TryParse(f.horaLlegada, CultureInfo.InvariantCulture, out _))
+                    yield return new ValidationResult("Las horas de la frecuencia deben tener formato HH:mm o HH:mm:ss.", new[] { nameof(frecuencias) });
             }
         }
     }

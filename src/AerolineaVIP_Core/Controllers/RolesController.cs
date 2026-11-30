@@ -1,15 +1,17 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using AerolineaVIP_Core.Roles;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace AerolineaVIP_Core.Controllers
 {
-    // Acceso restringido exclusivamente al SuperUsuario (ROL-SUP)
-    [Authorize(Roles = "ROL-SUP")]
+    // MOD-11 Gestión de roles: acceso solo para el SuperUsuario (ROL-SUP) o el Administrador (ROL-ADM)
+    [Authorize(Roles = NombresRol.SuperUsuario + "," + NombresRol.Administrador)]
     public class RolesController : Controller
     {
         private readonly RoleManager<IdentityRole> _roleManager;
+        private readonly UserManager<IdentityUser> _userManager;
         private readonly ILogger<RolesController> _logger;
 
         // Lista de roles base que no pueden ser eliminados ni editados por seguridad
@@ -22,9 +24,10 @@ namespace AerolineaVIP_Core.Controllers
         };
 
         // Inyección de dependencias de RoleManager y ILogger para manipular AspNetRoles
-        public RolesController(RoleManager<IdentityRole> roleManager, ILogger<RolesController> logger)
+        public RolesController(RoleManager<IdentityRole> roleManager, UserManager<IdentityUser> userManager, ILogger<RolesController> logger)
         {
             _roleManager = roleManager;
+            _userManager = userManager;
             _logger = logger;
         }
 
@@ -191,10 +194,21 @@ namespace AerolineaVIP_Core.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
+                // Regla de integridad (MOD-11): no se elimina un rol con usuarios asignados sin reasignarlos antes
+                var usuariosConRol = await _userManager.GetUsersInRoleAsync(role.Name!);
+                if (usuariosConRol.Count > 0)
+                {
+                    TempData["Error"] = $"No se puede eliminar el rol '{role.Name}': tiene {usuariosConRol.Count} usuario(s) asignado(s). Reasígnelos primero.";
+                    return RedirectToAction(nameof(Index));
+                }
+
                 var resultado = await _roleManager.DeleteAsync(role);
                 if (!resultado.Succeeded)
                 {
                     TempData["Error"] = "No se pudo eliminar el rol: " + string.Join(", ", resultado.Errors.Select(e => e.Description));
+                }
+                else
+                {
                 }
             }
             catch (DbUpdateException ex)

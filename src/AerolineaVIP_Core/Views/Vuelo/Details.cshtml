@@ -1,0 +1,61 @@
+@model AerolineaVIP_Core.Models.Vuelo
+@inject AerolineaVIP_Core.Roles.ServicioPermisos Permisos
+
+@{
+    ViewData["Title"] = "Detalle del vuelo";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-dark mb-1">PROGRAMACIÓN</span>
+        <h2 class="mb-1">Vuelo @Model.RutaTexto</h2>
+        <p class="text-muted mb-0">@Model.DiaTexto @Model.FechaTexto · @Model.HorarioTexto</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Volver a vuelos</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Origen</dt><dd class="col-sm-9">@Model.OrigenTexto</dd>
+            <dt class="col-sm-3">Destino</dt><dd class="col-sm-9">@Model.DestinoTexto</dd>
+            <dt class="col-sm-3">Aeronave</dt><dd class="col-sm-9">@Model.AeronaveTexto</dd>
+            <dt class="col-sm-3">Tarifa referencial</dt><dd class="col-sm-9">@Model.PrecioTexto</dd>
+            <dt class="col-sm-3">Estado</dt><dd class="col-sm-9">@Model.estado</dd>
+            <dt class="col-sm-3">Disponibilidad</dt><dd class="col-sm-9"><span class="badge @Model.ClaseDisponibilidad">@Model.DisponibilidadTexto</span></dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white"><h3 class="h5 mb-0">Mapa de asientos</h3></div>
+    <div class="card-body">
+        @if (!Model.Asientos.Any())
+        {
+            <p class="text-muted mb-0">Este vuelo todavía no tiene aeronave asignada.</p>
+        }
+        else
+        {
+            <div class="row g-2">
+                @foreach (var asiento in Model.Asientos)
+                {
+                    <div class="col-6 col-md-3">
+                        <div class="border rounded p-2 h-100">
+                            <strong>@asiento.Codigo</strong>
+                            <span class="badge @asiento.ClaseEstado ms-1">@asiento.EstadoTexto</span>
+                            <div class="small text-muted">@asiento.Ubicacion</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<div>
+    @if (await Permisos.TienePermisoAsync(User, "Vuelos", "Actualizar"))
+    {
+        <a asp-action="Edit" asp-route-id="@Model._id" class="btn btn-vip">Editar</a>
+    }
+    <a asp-action="Index" class="btn btn-outline-secondary ms-2">Volver a la lista</a>
+</div>

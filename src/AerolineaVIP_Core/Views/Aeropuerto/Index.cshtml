@@ -1,7 +1,12 @@
 @model IEnumerable<AerolineaVIP_Core.Models.Aeropuerto>
+@inject AerolineaVIP_Core.Roles.ServicioPermisos Permisos
 
 @{
     ViewData["Title"] = "Aeropuertos";
+    // Los botones se muestran según los permisos del rol (el servidor vuelve a validar en el controlador)
+    var puedeCrear = await Permisos.TienePermisoAsync(User, "Aeropuertos", "Crear");
+    var puedeEditar = await Permisos.TienePermisoAsync(User, "Aeropuertos", "Actualizar");
+    var puedeEliminar = await Permisos.TienePermisoAsync(User, "Aeropuertos", "Eliminar");
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -12,7 +17,10 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
         <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">← Inicio</a>
-        <a asp-action="Create" class="btn btn-vip">Crear aeropuerto</a>
+        @if (puedeCrear)
+        {
+            <a asp-action="Create" class="btn btn-vip">Crear aeropuerto</a>
+        }
     </div>
 </div>
 
@@ -20,11 +28,6 @@
 {
     <div class="alert alert-success" role="status">@TempData["Mensaje"]</div>
 }
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-warning" role="alert">@TempData["Error"]</div>
-}
-
 <div class="card shadow-sm">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <h3 class="h5 mb-0">Aeropuertos registrados</h3>
@@ -35,7 +38,10 @@
         {
             <div class="text-center text-muted p-4">
                 <p class="mb-2">Todavía no hay aeropuertos configurados.</p>
-                <a asp-action="Create" class="btn btn-outline-primary">Crear el primer aeropuerto</a>
+                @if (puedeCrear)
+                {
+                    <a asp-action="Create" class="btn btn-outline-primary">Crear el primer aeropuerto</a>
+                }
             </div>
         }
         else
@@ -61,8 +67,14 @@
                                 <td><span class="badge @item.ClaseEstado">@item.EstadoTexto</span></td>
                                 <td class="text-end text-nowrap">
                                     <a asp-action="Details" asp-route-id="@item._id" class="btn btn-sm btn-outline-info">Detalles</a>
-                                    <a asp-action="Edit" asp-route-id="@item._id" class="btn btn-sm btn-outline-primary">Editar</a>
-                                    <a asp-action="Delete" asp-route-id="@item._id" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                                    @if (puedeEditar)
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@item._id" class="btn btn-sm btn-outline-primary">Editar</a>
+                                    }
+                                    @if (puedeEliminar)
+                                    {
+                                        <a asp-action="Delete" asp-route-id="@item._id" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                                    }
                                 </td>
                             </tr>
                         }

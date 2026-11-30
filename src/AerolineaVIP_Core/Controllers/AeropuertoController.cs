@@ -1,13 +1,18 @@
-﻿using AerolineaVIP_Core.Data;
+using AerolineaVIP_Core.Data;
 using AerolineaVIP_Core.Models;
+using AerolineaVIP_Core.Roles;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace AerolineaVIP_Core.Controllers
 {
+    // Catálogo administrable: exige sesión iniciada y el permiso Aeropuertos.<acción> del rol (ver RolesUsuarios / Gestión de Permisos)
+    [Authorize]
     public class AeropuertoController : Controller
     {
+        private const string Mod = ModulosPermiso.Aeropuertos;
         private readonly AerolineaMongoContext _db;
         private readonly ILogger<AeropuertoController> _logger;
 
@@ -18,6 +23,7 @@ namespace AerolineaVIP_Core.Controllers
         }
 
         // GET: Aeropuertos
+        [AutorizarPermiso(Mod, AccionesPermiso.Ver)]
         public async Task<IActionResult> Index()
         {
             var lista = await _db.Aeropuertos
@@ -28,6 +34,7 @@ namespace AerolineaVIP_Core.Controllers
         }
 
         // GET: Aeropuertos/Details/{id}
+        [AutorizarPermiso(Mod, AccionesPermiso.Ver)]
         public async Task<IActionResult> Details(string id)
         {
             var aeropuerto = await BuscarAsync(id);
@@ -36,12 +43,14 @@ namespace AerolineaVIP_Core.Controllers
         }
 
         // GET: Aeropuertos/Create
+        [AutorizarPermiso(Mod, AccionesPermiso.Crear)]
         public IActionResult Create()
         {
             return View(new Aeropuerto { activo = true });
         }
 
         // POST: Aeropuertos/Create
+        [AutorizarPermiso(Mod, AccionesPermiso.Crear)]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("codigoIATA,nombre,localidad")] Aeropuerto aeropuerto)
@@ -76,6 +85,7 @@ namespace AerolineaVIP_Core.Controllers
         }
 
         // GET: Aeropuertos/Edit/{id}
+        [AutorizarPermiso(Mod, AccionesPermiso.Actualizar)]
         public async Task<IActionResult> Edit(string id)
         {
             var aeropuerto = await BuscarAsync(id);
@@ -84,6 +94,7 @@ namespace AerolineaVIP_Core.Controllers
         }
 
         // POST: Aeropuertos/Edit/{id}
+        [AutorizarPermiso(Mod, AccionesPermiso.Actualizar)]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(string id, [Bind("_id,codigoIATA,nombre,localidad,activo")] Aeropuerto aeropuerto)
@@ -125,6 +136,7 @@ namespace AerolineaVIP_Core.Controllers
         }
 
         // GET: Aeropuertos/Delete/{id}
+        [AutorizarPermiso(Mod, AccionesPermiso.Eliminar)]
         public async Task<IActionResult> Delete(string id)
         {
             var aeropuerto = await BuscarAsync(id);
@@ -133,6 +145,7 @@ namespace AerolineaVIP_Core.Controllers
         }
 
         // POST: Aeropuertos/Delete/{id}
+        [AutorizarPermiso(Mod, AccionesPermiso.Eliminar)]
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(string id)

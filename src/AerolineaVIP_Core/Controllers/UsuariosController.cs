@@ -1,4 +1,4 @@
-﻿using AerolineaVIP_Core.Roles;
+using AerolineaVIP_Core.Roles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AerolineaVIP_Core.Controllers
 {
-    // Acceso restringido para el Administrador y el SuperUsuario
-    [Authorize(Roles = "ROL-ADM,ROL-SUP")]
+    // MOD-01 / RF-043: administración de cuentas. Exige sesión y el permiso Usuarios.<acción> (Administrador y SuperUsuario)
+    [Authorize]
     public class UsuariosController : Controller
     {
         private readonly UserManager<IdentityUser> _userManager;
@@ -15,7 +15,9 @@ namespace AerolineaVIP_Core.Controllers
         private readonly ServicioPermisos _servicioPermisos; 
         private readonly ILogger<UsuariosController> _logger;
 
-        // Inyección de dependencias corregida
+        // Roles que SOLO el superusuario puede asignar o revocar (el administrador no puede escalar privilegios)
+        private static readonly string[] RolesReservadosSuper = { NombresRol.SuperUsuario, NombresRol.Administrador };
+
         public UsuariosController(UserManager<IdentityUser> userManager, RoleManager<IdentityRole> roleManager, ServicioPermisos servicioPermisos, ILogger<UsuariosController> logger)
         {
             _userManager = userManager;
@@ -25,6 +27,7 @@ namespace AerolineaVIP_Core.Controllers
         }
 
         // Muestra la lista de usuarios registrados y pasa sus roles mediante ViewBag
+        [AutorizarPermiso(ModulosPermiso.Usuarios, AccionesPermiso.Ver)]
         public async Task<IActionResult> Index()
         {
             try
@@ -49,6 +52,7 @@ namespace AerolineaVIP_Core.Controllers
             }
         }
 
+        [AutorizarPermiso(ModulosPermiso.Usuarios, AccionesPermiso.Actualizar)]
         public async Task<IActionResult> EditarRoles(string usuarioId)
         {
             if (string.IsNullOrEmpty(usuarioId)) return NotFound();
@@ -58,7 +62,18 @@ namespace AerolineaVIP_Core.Controllers
                 var user = await _userManager.FindByIdAsync(usuarioId);
                 if (user == null) return NotFound();
 
-                ViewBag.RolesDisponibles = await _roleManager.Roles.Select(r => r.Name!).ToListAsync();
+                var rolesDelObjetivo = await _userManager.GetRolesAsync(user);
+                if (!User.IsInRole(NombresRol.SuperUsuario) && rolesDelObjetivo.Any(r => RolesReservadosSuper.Contains(r)))
+                {
+                    TempData["Error"] = "Solo el SuperUsuario puede modificar a un Administrador o SuperUsuario.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var disponibles = await _roleManager.Roles.Select(r => r.Name!).ToListAsync();
+                // El administrador no ve (ni puede asignar) los roles reservados al superusuario
+                if (!User.IsInRole(NombresRol.SuperUsuario))
+                    disponibles = disponibles.Where(r => !RolesReservadosSuper.Contains(r)).ToList();
+                ViewBag.RolesDisponibles = disponibles;
                 ViewBag.RolesAsignados = await _userManager.GetRolesAsync(user);
 
                 return View(user);
@@ -73,6 +88,7 @@ namespace AerolineaVIP_Core.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AutorizarPermiso(ModulosPermiso.Usuarios, AccionesPermiso.Actualizar)]
         public async Task<IActionResult> EditarRoles(string usuarioId, string[] rolesSeleccionados)
         {
             if (string.IsNullOrEmpty(usuarioId)) return NotFound();
@@ -82,68 +98,77 @@ namespace AerolineaVIP_Core.Controllers
                 var user = await _userManager.FindByIdAsync(usuarioId);
                 if (user == null) return NotFound();
 
+                rolesSeleccionados ??= Array.Empty<string>();
+                var seleccion = rolesSeleccionados.Distinct().ToList();
+                var rolesActuales = await _userManager.GetRolesAsync(user);
+                var actorEsSuper = User.IsInRole(NombresRol.SuperUsuario);
+
+                // Los roles enviados deben existir (se valida en el servidor)
+                foreach (var nombre in seleccion)
+                {
+                    if (!await _roleManager.RoleExistsAsync(nombre))
+                        return await RechazarAsync(user, "El rol seleccionado no existe.", $"Rol inexistente: {nombre}");
+                }
+
                 // =========================================================================
                 // REGLA DE NEGOCIO RN-R03: Un usuario no puede modificarse sus propios roles
                 // =========================================================================
                 var usuarioActualId = _userManager.GetUserId(User);
                 if (user.Id == usuarioActualId)
+                    return await RechazarAsync(user, "Por seguridad (RN-R03), no puedes modificar tus propios roles.", "Intento de autoasignación de roles (RN-R03)");
+
+                // Seguridad: solo el superusuario toca los roles ROL-SUP / ROL-ADM (evita escalar privilegios)
+                if (!actorEsSuper)
                 {
-                    TempData["Error"] = "Por seguridad (RN-R03), no puedes modificar tus propios roles.";
-                    return RedirectToAction(nameof(Index));
+                    if (rolesActuales.Any(r => RolesReservadosSuper.Contains(r)))
+                        return await RechazarAsync(user, "Solo el SuperUsuario puede modificar a un Administrador o SuperUsuario.", "Intento de modificar un usuario privilegiado sin ser superusuario");
+                    if (seleccion.Any(r => RolesReservadosSuper.Contains(r)))
+                        return await RechazarAsync(user, "Solo el SuperUsuario puede asignar los roles Administrador o SuperUsuario.", "Intento de asignar un rol privilegiado sin ser superusuario");
                 }
+
+                // =========================================================================
+                // REGLA DE NEGOCIO RN-R02: todo usuario debe conservar al menos un rol
+                // =========================================================================
+                if (!seleccion.Any())
+                    return await RechazarAsync(user, "El usuario debe tener al menos un rol (RN-R02).", "Intento de dejar al usuario sin roles (RN-R02)");
 
                 // =========================================================================
                 // REGLA DE NEGOCIO RN-R04: Proteger al último administrador
                 // =========================================================================
-                var rolesActuales = await _userManager.GetRolesAsync(user);
-                bool eraAdmin = rolesActuales.Contains("ROL-ADM");
-                bool seguiraSiendoAdmin = rolesSeleccionados != null && rolesSeleccionados.Contains("ROL-ADM");
-
+                bool eraAdmin = rolesActuales.Contains(NombresRol.Administrador);
+                bool seguiraSiendoAdmin = seleccion.Contains(NombresRol.Administrador);
                 if (eraAdmin && !seguiraSiendoAdmin)
                 {
-                    var admins = await _userManager.GetUsersInRoleAsync("ROL-ADM");
+                    var admins = await _userManager.GetUsersInRoleAsync(NombresRol.Administrador);
                     if (admins.Count == 1 && admins[0].Id == user.Id)
-                    {
-                        TempData["Error"] = "Por seguridad (RN-R04), no puedes eliminar el rol del último Administrador activo.";
-                        return RedirectToAction(nameof(Index));
-                    }
+                        return await RechazarAsync(user, "Por seguridad (RN-R04), no puedes eliminar el rol del último Administrador activo.", "Intento de quitar el último administrador (RN-R04)");
                 }
 
-                // 1. Se remueven todos los roles actuales del usuario
-                var removeResult = await _userManager.RemoveFromRolesAsync(user, rolesActuales);
+                // Solo se aplican las diferencias (así el usuario nunca queda momentáneamente sin roles)
+                var aQuitar = rolesActuales.Except(seleccion).ToList();
+                var aAgregar = seleccion.Except(rolesActuales).ToList();
 
-                if (!removeResult.Succeeded)
+                if (aAgregar.Any())
                 {
-                    TempData["Error"] = "No se pudieron remover los roles actuales del usuario.";
-                    return RedirectToAction(nameof(Index));
-                }
-
-                // 2. Se asignan los nuevos roles seleccionados en los checkboxes
-                if (rolesSeleccionados != null && rolesSeleccionados.Any())
-                {
-                    var addResult = await _userManager.AddToRolesAsync(user, rolesSeleccionados);
-
+                    var addResult = await _userManager.AddToRolesAsync(user, aAgregar);
                     if (!addResult.Succeeded)
-                    {
-                        TempData["Error"] = "No se pudieron asignar algunos roles al usuario.";
-                        return RedirectToAction(nameof(Index));
-                    }
-
-                    // 3. Sincronizamos los Claims (Permisos) del rol al usuario
-                    foreach (var rol in rolesSeleccionados)
-                    {
-                        await _servicioPermisos.AsignarPermisosPredeterminadosAUsuario(user.Id, rol);
-                    }
+                        return await RechazarAsync(user, "No se pudieron asignar algunos roles al usuario.", "Error de Identity al asignar roles: " + string.Join("; ", addResult.Errors.Select(e => e.Code)));
+                }
+                if (aQuitar.Any())
+                {
+                    var removeResult = await _userManager.RemoveFromRolesAsync(user, aQuitar);
+                    if (!removeResult.Succeeded)
+                        return await RechazarAsync(user, "No se pudieron remover algunos roles del usuario.", "Error de Identity al quitar roles: " + string.Join("; ", removeResult.Errors.Select(e => e.Code)));
                 }
 
-                // Actualiza la estampa de seguridad para que el cambio de rol surta efecto
-                await _userManager.UpdateSecurityStampAsync(user);
+                // Sincronizamos los Claims (Permisos) del rol al usuario
+                foreach (var rol in seleccion)
+                {
+                    await _servicioPermisos.AsignarPermisosPredeterminadosAUsuario(user.Id, rol);
+                }
 
-                // =========================================================================
-                // REGLA DE NEGOCIO RN-R05: Auditoría en MongoDB
-                // TODO: Cuando conectes MongoDB, insertar aquí el registro: 
-                // Quién (usuarioActualId) le cambió los roles a Quién (user.Id), cuándo y qué roles.
-                // =========================================================================
+                // Actualiza la estampa de seguridad para que el cambio de rol surta efecto (RN-R06)
+                await _userManager.UpdateSecurityStampAsync(user);
 
                 TempData["Exito"] = "Roles actualizados correctamente.";
                 return RedirectToAction(nameof(Index));
@@ -154,6 +179,14 @@ namespace AerolineaVIP_Core.Controllers
                 TempData["Error"] = "Ocurrió un error inesperado al actualizar los roles del usuario.";
                 return RedirectToAction(nameof(Index));
             }
+        }
+
+        // Rechaza el cambio: avisa al usuario y deja constancia del intento en el log de la aplicación
+        private Task<IActionResult> RechazarAsync(IdentityUser objetivo, string mensajeUsuario, string motivo)
+        {
+            _logger.LogWarning("Cambio de roles rechazado para {Usuario}: {Motivo}", objetivo.UserName, motivo);
+            TempData["Error"] = mensajeUsuario;
+            return Task.FromResult<IActionResult>(RedirectToAction(nameof(Index)));
         }
     }
 }

@@ -1,10 +1,11 @@
+using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace AerolineaVIP_Core.Models
 {
-    [MetadataType(typeof(ReservaMetadata))]
+    [ModelMetadataType(typeof(ReservaMetadata))]
     public partial class Reserva : IValidatableObject
     {
         [BsonIgnore] public string CodigoTexto => string.IsNullOrEmpty(codigoReserva) ? "Sin código" : codigoReserva;

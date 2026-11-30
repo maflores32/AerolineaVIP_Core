@@ -1,9 +1,10 @@
+using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace AerolineaVIP_Core.Models
 {
-    [MetadataType(typeof(ItinerarioMetadata))]
+    [ModelMetadataType(typeof(ItinerarioMetadata))]
     public partial class Itinerario : IValidatableObject
     {
         [BsonIgnore] public int NumeroTramos => tramos?.Count ?? 0;

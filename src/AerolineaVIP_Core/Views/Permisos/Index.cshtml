@@ -1,25 +1,18 @@
-﻿@model Microsoft.AspNetCore.Identity.IdentityRole
+@model Microsoft.AspNetCore.Identity.IdentityRole
 
 @{
     ViewData["Title"] = "Configurar Permisos";
     var permisosActivos = ViewBag.PermisosActivos as List<string> ?? new List<string>();
     
-    // Módulos personalizados de la Aerolínea VIP
-    var modulos = new[]
-    {
-        new { Clave = "Vuelos", Nombre = "Vuelos" },
-        new { Clave = "Reservas", Nombre = "Reservas" },
-        new { Clave = "Compras", Nombre = "Compras/Pagos" },
-        new { Clave = "CheckIn", Nombre = "Check-In" },
-        new { Clave = "Reportes", Nombre = "Reportes" }
-    };
-    var acciones = new[] { "Ver", "Crear", "Actualizar", "Eliminar" };
+    // Módulos y acciones del catálogo central (Roles/CatalogoPermisos.cs)
+    var modulos = AerolineaVIP_Core.Roles.ModulosPermiso.Todos;
+    var acciones = AerolineaVIP_Core.Roles.AccionesPermiso.Todas;
 }
 
 <div class="container mt-4">
     <div class="text-center mb-4">
         <h2 class="fw-bold">Gestión de Permisos</h2>
-        <p class="text-muted">Configura los accesos de la aerolínea</p>
+        <p class="text-muted">Configura los accesos de la aerolínea. El rol ROL-SUP tiene acceso total y no depende de esta matriz.</p>
     </div>
 
     <form asp-action="Guardar" method="post">
