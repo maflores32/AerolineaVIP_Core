@@ -43,7 +43,7 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Vuelos" asp-action="Index">Vuelos</a>
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Vuelo" asp-action="Index">Vuelos</a>
                         </li>
 
                         @if (!autenticado)
@@ -91,12 +91,6 @@
                                         <li><a class="dropdown-item" asp-area="" asp-controller="Permisos" asp-action="Listar">Permisos</a></li>
                                     }
                                 </ul>
-                            </li>
-                        }
-                        @if (autenticado)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="VerRoles">Ver roles</a>
                             </li>
                         }
                     </ul>
