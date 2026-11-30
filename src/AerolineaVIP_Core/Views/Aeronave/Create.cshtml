@@ -1,0 +1,57 @@
+@model AerolineaVIP_Core.Models.Aeronave
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Crear aeronave";
+    var estados = ViewData["Estados"] as SelectList;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 19</span>
+        <h2 class="mb-1">Crear aeronave</h2>
+        <p class="text-muted mb-0">Los asientos de la cabina se generan automáticamente a partir de la capacidad del modelo.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Volver a aeronaves</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="matricula" class="form-label fw-semibold"></label>
+                    <input asp-for="matricula" class="form-control" maxlength="10" autocomplete="off" placeholder="AV-04" />
+                    <span asp-validation-for="matricula" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="modeloFabricante" class="form-label fw-semibold"></label>
+                    <input asp-for="modeloFabricante" class="form-control" maxlength="60" />
+                    <span asp-validation-for="modeloFabricante" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="modeloNombre" class="form-label fw-semibold"></label>
+                    <input asp-for="modeloNombre" class="form-control" maxlength="60" />
+                    <span asp-validation-for="modeloNombre" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="modeloCapacidad" class="form-label fw-semibold"></label>
+                    <input asp-for="modeloCapacidad" class="form-control" type="number" min="1" max="7" step="1" />
+                    <span asp-validation-for="modeloCapacidad" class="text-danger"></span>
+                    <div class="form-text">Máximo 7 asientos por vuelo.</div>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="estado" class="form-label fw-semibold"></label>
+                    <select asp-for="estado" class="form-select" asp-items="estados">
+                        <option value="">-- Seleccione el estado --</option>
+                    </select>
+                    <span asp-validation-for="estado" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-vip">Crear aeronave</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,67 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Buscar vuelos";
+    var origenes = ViewData["Origenes"] as SelectList;
+    var destinos = ViewData["Destinos"] as SelectList;
+    var fecha = ViewData["Fecha"] as DateTime?;
+    var pasajeros = ViewData["Pasajeros"] is int p ? p : 1;
+}
+
+@* PANTALLA 5: búsqueda pública de vuelos (MOD-02). Filtro de búsqueda, no es una colección
+   de Mongo: se arma con campos sueltos (name=...), sin una clase contenedora. *@
+<div class="card-aerolinea mb-4">
+    <span class="badge bg-dark mb-1">PANTALLA 05</span>
+    <h2 class="mb-1">Buscar vuelos disponibles</h2>
+    <p class="text-muted mb-0">Busque vuelos para reservar. Esta consulta es pública y es distinta de la programación operativa.</p>
+    <hr />
+
+    <form method="get" asp-action="Resultados">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Origen</label>
+                <select name="origen" class="form-select" asp-items="origenes">
+                    <option value="">-- Todos los orígenes --</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Destino</label>
+                <select name="destino" class="form-select" asp-items="destinos">
+                    <option value="">-- Todos los destinos --</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Fecha de salida</label>
+                <input name="fecha" type="date" class="form-control" value="@(fecha?.ToString("yyyy-MM-dd"))" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label fw-semibold">Pasajeros</label>
+                <input name="pasajeros" type="number" class="form-control" value="@pasajeros" min="1" max="7" step="1" />
+            </div>
+            <div class="col-md-2 d-grid gap-2">
+                <button type="submit" class="btn btn-vip">Buscar</button>
+                <a asp-action="Buscar" class="btn btn-outline-secondary btn-sm">Limpiar filtros</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card-aerolinea h-100">
+            <h5>Rutas directas</h5>
+            <p class="text-muted mb-0">Salidas programadas entre los aeropuertos activos de la aerolínea.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-aerolinea h-100">
+            <h5>Cabina de siete asientos</h5>
+            <p class="text-muted mb-0">La disponibilidad se calcula sobre los asientos reales de la aeronave asignada.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-aerolinea h-100">
+            <h5>Tarifa transparente</h5>
+            <p class="text-muted mb-0">Consulte la tarifa referencial de cada vuelo antes de reservar.</p>
+        </div>
+    </div>
+</div>

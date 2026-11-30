@@ -30,6 +30,19 @@ namespace AerolineaVIP_Core.Data
             Compras = database.GetCollection<Compra>("compras");
         }
 
+        // Mongo no tiene autoincremento: el siguiente idSql es el mayor existente + 1.
+        // Se usa en los Create de cada CRUD, porque idSql es obligatorio y unico en el $jsonSchema.
+        public async Task<int> SiguienteIdSqlAsync<T>(IMongoCollection<T> coleccion, Func<T, int> idSql)
+        {
+            var ultimo = await coleccion
+                .Find(Builders<T>.Filter.Empty)
+                .Sort(Builders<T>.Sort.Descending("idSql"))
+                .Limit(1)
+                .FirstOrDefaultAsync();
+
+            return ultimo == null ? 1 : idSql(ultimo) + 1;
+        }
+
         // Estados de asignacion que ocupan un asiento (PENDIENTE y CONFIRMADA en el catalogo)
         public async Task<List<Asignacion>> ObtenerAsignacionesQueOcupanAsync(FilterDefinition<Asignacion> filtro)
         {

@@ -8,7 +8,14 @@
 
     // Gestión operativa (catálogos y programación)
     var verAeropuertos = autenticado && await Permisos.TienePermisoAsync(User, ModulosPermiso.Aeropuertos, AccionesPermiso.Ver);
-    var mostrarOperacion = verAeropuertos;
+    var verRutas = autenticado && await Permisos.TienePermisoAsync(User, ModulosPermiso.Rutas, AccionesPermiso.Ver);
+    var verAeronaves = autenticado && await Permisos.TienePermisoAsync(User, ModulosPermiso.Aeronaves, AccionesPermiso.Ver);
+    var verItinerarios = autenticado && await Permisos.TienePermisoAsync(User, ModulosPermiso.Itinerarios, AccionesPermiso.Ver);
+    var verPasajeros = autenticado && await Permisos.TienePermisoAsync(User, ModulosPermiso.Pasajeros, AccionesPermiso.Ver);
+    var mostrarOperacion = verAeropuertos || verRutas || verAeronaves || verItinerarios || verPasajeros;
+
+    // Área administrativa (MOD-12: panel y reportes)
+    var mostrarAdministracion = esSuper || esAdmin;
 
     // Seguridad (MOD-11): usuarios, roles y permisos
     var verUsuarios = autenticado && await Permisos.TienePermisoAsync(User, ModulosPermiso.Usuarios, AccionesPermiso.Ver);
@@ -25,25 +32,29 @@
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/aerolinea.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/AerolineaVIP_Core.styles.css" asp-append-version="true" />
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-lg navbar-toggleable-lg navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
                 <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">Aerolínea VIP</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Mostrar u ocultar la navegación">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
-                        @* Área pública: consulta de vuelos e itinerarios (MOD-02) *@
+                        @* Área pública: inicio, búsqueda de vuelos y consulta de itinerarios (MOD-02) *@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Vuelo" asp-action="Index">Vuelos</a>
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Vuelo" asp-action="Buscar">Buscar vuelos</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Vuelo" asp-action="Index">Programación</a>
                         </li>
 
                         @if (!autenticado)
@@ -59,7 +70,7 @@
 
                         @if (mostrarOperacion)
                         {
-                            @* Área administrativa / operativa: solo los módulos con permiso "Ver" *@
+                            @* Área operativa: solo los módulos con permiso "Ver" *@
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle text-dark" href="#" id="menuOperacion" role="button" data-bs-toggle="dropdown" aria-expanded="false">Operación</a>
                                 <ul class="dropdown-menu" aria-labelledby="menuOperacion">
@@ -67,7 +78,35 @@
                                     {
                                         <li><a class="dropdown-item" asp-area="" asp-controller="Aeropuerto" asp-action="Index">Aeropuertos</a></li>
                                     }
-                                    @* Siguientes módulos (se agregan aquí con su permiso): Rutas, Aeronaves, Itinerarios, Pasajeros, Reservas, Compras, Check-in, Comprobantes, Reportes *@
+                                    @if (verRutas)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Ruta" asp-action="Index">Rutas y frecuencias</a></li>
+                                    }
+                                    @if (verAeronaves)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Aeronave" asp-action="Index">Aeronaves</a></li>
+                                    }
+                                    @if (verItinerarios)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Itinerario" asp-action="Index">Itinerarios</a></li>
+                                    }
+                                    @if (verPasajeros)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Pasajero" asp-action="Index">Pasajeros</a></li>
+                                    }
+                                    @* Siguientes módulos (se agregan aquí con su permiso): Reservas, Compras, Check-in, Comprobantes *@
+                                </ul>
+                            </li>
+                        }
+
+                        @if (mostrarAdministracion)
+                        {
+                            @* MOD-12: panel del administrador y reportes *@
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-dark" href="#" id="menuAdministracion" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administración</a>
+                                <ul class="dropdown-menu" aria-labelledby="menuAdministracion">
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Index">Panel del administrador</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Reportes">Reportes</a></li>
                                 </ul>
                             </li>
                         }

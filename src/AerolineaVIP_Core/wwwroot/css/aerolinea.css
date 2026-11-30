@@ -1,0 +1,378 @@
+:root {
+    --vip-azul: #0b2545;
+    --vip-azul-medio: #13315c;
+    --vip-dorado: #c9a227;
+    --vip-gris: #f3f4f6;
+    --vip-texto: #1f2937;
+}
+
+.admin-estado-vuelo,
+.reserva-asiento-select {
+    width: 130px;
+}
+
+.admin-estado-aeronave {
+    width: 160px;
+}
+
+.reporte-progreso {
+    height: 18px;
+}
+
+.reporte-progreso .progress-bar {
+    width: 0;
+}
+
+
+body {
+    padding-top: 0;
+    color: var(--vip-texto);
+    background: #ffffff;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+
+.vip-layout {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+input, select, textarea {
+    max-width: 100%;
+}
+
+:focus-visible {
+    outline: 3px solid var(--vip-dorado);
+    outline-offset: 2px;
+}
+
+.saltar-contenido {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    background: var(--vip-dorado);
+    color: var(--vip-azul);
+    padding: .5rem 1rem;
+    z-index: 2000;
+    font-weight: 600;
+}
+
+    .saltar-contenido:focus {
+        left: 8px;
+    }
+
+.vip-navbar {
+    background: var(--vip-azul);
+    border-bottom: 3px solid var(--vip-dorado);
+}
+
+.vip-navbar .container {
+    min-height: 4.25rem;
+}
+
+.vip-navbar .navbar-brand,
+.vip-navbar .navbar-nav .nav-link {
+    color: #ffffff;
+}
+
+.vip-navbar .navbar-brand:hover,
+.vip-navbar .navbar-nav .nav-link:hover,
+.vip-navbar .navbar-nav .nav-link:focus {
+    color: var(--vip-dorado);
+}
+
+.vip-navbar .navbar-collapse > .navbar-nav:last-child,
+.vip-navbar #logoutForm {
+    margin-left: auto;
+}
+
+.vip-navbar #logoutForm {
+    margin-bottom: 0;
+}
+
+.vip-marca {
+    font-weight: 700;
+    letter-spacing: .12em;
+}
+
+    .vip-marca span {
+        color: var(--vip-dorado);
+    }
+
+.vip-content {
+    flex: 1 0 auto;
+    margin-top: 1.75rem;
+    margin-bottom: 2rem;
+}
+
+.vip-footer p {
+    margin: 0;
+}
+
+.card-aerolinea {
+    padding: 1.5rem;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-top: 4px solid var(--vip-dorado);
+    border-radius: .75rem;
+    box-shadow: 0 8px 24px rgba(11, 37, 69, .1);
+}
+
+.btn-gold {
+    background: var(--vip-dorado);
+    border-color: var(--vip-dorado);
+    color: var(--vip-azul);
+    font-weight: 700;
+}
+
+.btn-gold:hover,
+.btn-gold:focus {
+    background: #b08d1f;
+    border-color: #b08d1f;
+    color: var(--vip-azul);
+}
+
+.vip-nav-registro {
+    color: var(--vip-dorado) !important;
+    font-weight: 600;
+}
+
+.vip-hero {
+    background: linear-gradient(135deg, var(--vip-azul) 0%, var(--vip-azul-medio) 100%);
+    color: #ffffff;
+    padding: 5rem 2rem 8rem;
+    text-align: center; 
+    border-radius: 0.5rem; 
+}
+
+.vip-hero-titulo {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 1rem;
+}
+
+.vip-hero-texto {
+    font-size: 1.25rem;
+    color: #d9e2ef;
+    line-height: 1.6;
+    margin-bottom: 0;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.vip-buscador-contenedor {
+    margin-top: -4rem; 
+    position: relative;
+    z-index: 10;
+}
+
+.vip-buscador {
+    background: #ffffff;
+    border-radius: .75rem;
+    padding: 2rem; 
+    box-shadow: 0 10px 30px rgba(11, 37, 69, .2); 
+    border-top: 4px solid var(--vip-dorado);
+}
+
+.vip-error {
+    color: #b42318;
+    font-size: .875rem;
+    min-height: 1.25rem;
+    margin-top: .25rem;
+}
+
+.vip-ayuda {
+    color: #6b7280;
+    font-size: .8rem;
+}
+
+.btn-vip {
+    background: var(--vip-dorado);
+    border-color: var(--vip-dorado);
+    color: var(--vip-azul);
+    font-weight: 700;
+}
+
+    .btn-vip:hover, .btn-vip:focus {
+        background: #b08d1f;
+        border-color: #b08d1f;
+        color: var(--vip-azul);
+    }
+
+    .btn-vip:disabled {
+        background: #d6d3c4;
+        border-color: #d6d3c4;
+        color: #6b7280;
+    }
+
+.vip-aviso {
+    background: var(--vip-gris);
+    border-left: 4px solid var(--vip-azul);
+    padding: .75rem 1rem;
+    margin: 1.25rem 0 0;
+    font-size: .9rem;
+}
+
+.vip-destino {
+    background: var(--vip-gris);
+    border-radius: .5rem;
+    padding: 1.25rem;
+    height: 100%;
+    border-bottom: 3px solid var(--vip-dorado);
+}
+
+    .vip-destino h3 {
+        color: var(--vip-azul);
+    }
+
+.vip-footer {
+    background: var(--vip-azul);
+    color: #d9e2ef;
+    padding: 2rem 0;
+    margin-top: 3rem;
+    font-size: .9rem;
+}
+
+@media (max-width: 576px) {
+    .vip-hero {
+        padding: 3rem 1.25rem 5rem;
+    }
+
+    .vip-hero-titulo {
+        font-size: 1.8rem;
+    }
+
+    .vip-navbar #logoutForm {
+        margin-left: 0;
+    }
+
+    .card-aerolinea {
+        padding: 1.25rem;
+    }
+}
+
+.invoice-card {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 2rem;
+    border: 1px solid #d1d5db;
+    border-radius: .5rem;
+    background: #fff;
+}
+
+.boarding-pass {
+    margin-bottom: 1rem;
+    padding: 1.5rem;
+    border: 1px dashed #64748b;
+    border-left: 5px solid var(--vip-dorado);
+    border-radius: .5rem;
+    background: #fff;
+    break-inside: avoid;
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 12mm;
+    }
+
+    body {
+        padding: 0;
+        color: #111827;
+        background: #fff;
+        font-size: 10pt;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .no-print,
+    nav,
+    footer,
+    .vip-footer {
+        display: none !important;
+    }
+
+    .container,
+    .body-content {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .invoice-card {
+        max-width: none;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .boarding-pass {
+        page-break-inside: avoid;
+        break-inside: avoid;
+        box-shadow: none !important;
+    }
+
+    table,
+    tr,
+    img {
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+
+    a {
+        color: inherit !important;
+        text-decoration: none !important;
+    }
+}
+
+/* ---------- Mapa de cabina (pantallas 7 y 8) ---------- */
+.cabin-box {
+    background: #f8fafc;
+    border: 2px solid var(--vip-azul);
+    border-radius: 40px 40px 18px 18px;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 25px 30px;
+    box-shadow: 0 6px 18px rgba(11, 37, 69, .12);
+}
+
+.cockpit-header {
+    text-align: center;
+    border-bottom: 2px dashed #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+    color: var(--vip-azul);
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.seat-card {
+    width: 110px;
+    padding: 10px 8px;
+    border-radius: 10px;
+    text-align: center;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
+}
+
+.seat-verde { background-color: #198754; border: 2px solid #146c43; }
+.seat-morado { background-color: #6f42c1; border: 2px solid #59359a; }
+.seat-rojo { background-color: #dc3545; border: 2px solid #b02a37; }
+
+.seat-vacio { width: 110px; text-align: center; }
+
+.aisle-label {
+    font-size: .75rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+/* ---------- Dashboard (pantalla 17) ---------- */
+.vip-kpi {
+    border-left: 4px solid var(--vip-dorado);
+}

@@ -1,0 +1,56 @@
+@model AerolineaVIP_Core.Models.Ruta
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Editar ruta";
+    var origenes = ViewData["Origenes"] as SelectList;
+    var destinos = ViewData["Destinos"] as SelectList;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-dark mb-1">CATÁLOGO DE OPERACIÓN</span>
+        <h2 class="mb-1">Editar ruta</h2>
+        <p class="text-muted mb-0">Una ruta con vuelos programados no puede cambiar de origen ni de destino.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Volver a rutas</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@Model._id" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="_id" />
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="origenId" class="form-label fw-semibold"></label>
+                    <select asp-for="origenId" class="form-select" asp-items="origenes">
+                        <option value="">-- Seleccione el origen --</option>
+                    </select>
+                    <span asp-validation-for="origenId" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="destinoId" class="form-label fw-semibold"></label>
+                    <select asp-for="destinoId" class="form-select" asp-items="destinos">
+                        <option value="">-- Seleccione el destino --</option>
+                    </select>
+                    <span asp-validation-for="destinoId" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="tarifaReferencial" class="form-label fw-semibold"></label>
+                    <input asp-for="tarifaReferencial" class="form-control" type="number" step="0.01" min="0.01" />
+                    <span asp-validation-for="tarifaReferencial" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input asp-for="activa" class="form-check-input" />
+                        <label asp-for="activa" class="form-check-label"></label>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-vip">Guardar cambios</button>
+                <a asp-action="Details" asp-route-id="@Model._id" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

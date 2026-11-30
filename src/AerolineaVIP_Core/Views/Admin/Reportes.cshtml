@@ -1,0 +1,118 @@
+@model List<AerolineaVIP_Core.Models.Vuelo>
+@using AerolineaVIP_Core.Models
+@{
+    ViewData["Title"] = "Reportes operativos";
+    var desde = ViewData["Desde"] as DateTime?;
+    var hasta = ViewData["Hasta"] as DateTime?;
+    var estado = ViewData["Estado"] as string;
+    var estadosVuelo = ViewData["EstadosVuelo"] as List<Catalogo> ?? new List<Catalogo>();
+}
+
+@* PANTALLA 21: consultas y reportes administrativos *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 21</span>
+        <h2 class="mb-1">Ocupación y ventas por vuelo</h2>
+        <p class="text-muted mb-0">Indicadores calculados sobre los asientos reales de cada aeronave. Rango: @ViewData["RangoTexto"]</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Volver al panel</a>
+</div>
+
+<div asp-validation-summary="All" class="text-danger"></div>
+<form method="get" asp-action="Reportes" class="row g-3 align-items-end mb-4">
+    <div class="col-md-3">
+        <label class="form-label">Desde</label>
+        <input name="desde" type="date" class="form-control" value="@(desde?.ToString("yyyy-MM-dd"))" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Hasta</label>
+        <input name="hasta" type="date" class="form-control" value="@(hasta?.ToString("yyyy-MM-dd"))" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Estado del vuelo</label>
+        <select name="estado" class="form-select">
+            <option value="">-- Todos --</option>
+            @foreach (var catalogo in estadosVuelo)
+            {
+                <option value="@catalogo.codigo" selected="@(catalogo.codigo == estado)">@catalogo.descripcion</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-vip flex-fill">Actualizar resultados</button>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 shadow-sm border-start border-4 border-success">
+            <span class="text-muted small">Ingresos estimados del rango</span>
+            <strong class="fs-4 text-success">@ViewData["IngresosEstimadosTexto"]</strong>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 shadow-sm border-start border-4 border-primary">
+            <span class="text-muted small">Asientos comercializados</span>
+            <strong class="fs-4 text-primary">@ViewData["AsientosComercializados"]</strong>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 shadow-sm border-start border-4 border-dark">
+            <span class="text-muted small">Ocupación promedio</span>
+            <strong class="fs-4">@(ViewData["PorcentajeOcupacionPromedio"])%</strong>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h3 class="h5 mb-0">Detalle por vuelo</h3>
+        <span class="badge bg-secondary">@Model.Count</span>
+    </div>
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <p class="text-muted text-center p-4 mb-0">No hay vuelos en el rango seleccionado.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Ruta</th>
+                            <th scope="col">Aeronave</th>
+                            <th scope="col">Ocupación</th>
+                            <th scope="col">% ocupación</th>
+                            <th scope="col" class="text-end">Tarifa</th>
+                            <th scope="col" class="text-end">Ingresos</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var vuelo in Model)
+                        {
+                            <tr>
+                                <td>@vuelo.FechaTexto</td>
+                                <td>@vuelo.RutaTexto<br /><small class="text-muted">@vuelo.HorarioTexto</small></td>
+                                <td><span class="badge bg-dark">@(vuelo.aeronave?.matricula ?? "—")</span></td>
+                                <td>
+                                    <span class="badge bg-danger">@vuelo.AsientosOcupados ocupados</span>
+                                    <span class="badge bg-success">@(vuelo.AsientosDisponibles?.ToString() ?? "0") libres</span>
+                                </td>
+                                <td>
+                                    <div class="progress reporte-progreso" role="progressbar"
+                                         aria-label="Ocupación del vuelo" aria-valuenow="@vuelo.PorcentajeOcupacion" aria-valuemin="0" aria-valuemax="100">
+                                        <div class="progress-bar @vuelo.ClaseOcupacion" style="width: @vuelo.PorcentajeOcupacion%">@vuelo.PorcentajeOcupacion%</div>
+                                    </div>
+                                </td>
+                                <td class="text-end">@vuelo.PrecioTexto</td>
+                                <td class="text-end"><strong class="text-success">@vuelo.IngresosEstimadosTexto</strong></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
