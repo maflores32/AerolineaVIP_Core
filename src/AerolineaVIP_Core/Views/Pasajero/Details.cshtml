@@ -1,0 +1,80 @@
+@model AerolineaVIP_Core.Models.Pasajero
+@using AerolineaVIP_Core.Roles
+@inject ServicioPermisos Permisos
+@{
+    ViewData["Title"] = "Detalle del pasajero";
+    var puedeEditar = await Permisos.TienePermisoAsync(User, ModulosPermiso.Pasajeros, AccionesPermiso.Actualizar);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 20</span>
+        <h2 class="mb-1">@Model.NombreCompleto</h2>
+        <p class="text-muted mb-0">@Model.DocumentoTexto</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Volver a pasajeros</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><h3 class="h5 mb-0">Datos del pasajero</h3></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Tipo de documento</dt><dd class="col-sm-7">@Model.tipoDocumento.descripcion</dd>
+                    <dt class="col-sm-5">Número</dt><dd class="col-sm-7">@Model.numeroDocumento</dd>
+                    <dt class="col-sm-5">Nombres</dt><dd class="col-sm-7">@Model.nombres</dd>
+                    <dt class="col-sm-5">Apellidos</dt><dd class="col-sm-7">@Model.apellidos</dd>
+                    <dt class="col-sm-5">Fecha de nacimiento</dt><dd class="col-sm-7">@Model.FechaNacimientoTexto</dd>
+                    <dt class="col-sm-5">Edad</dt><dd class="col-sm-7">@Model.EdadTexto</dd>
+                    <dt class="col-sm-5">Correo</dt><dd class="col-sm-7">@Model.CorreoTexto</dd>
+                    <dt class="col-sm-5">Teléfono</dt><dd class="col-sm-7">@Model.TelefonoTexto</dd>
+                    <dt class="col-sm-5">Registro</dt><dd class="col-sm-7">@Model.RegistroTexto</dd>
+                </dl>
+            </div>
+            @if (puedeEditar)
+            {
+                <div class="card-footer bg-white">
+                    <a asp-action="Edit" asp-route-id="@Model._id" class="btn btn-vip">Editar pasajero</a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h3 class="h5 mb-0">Historial de viajes</h3>
+                <span class="badge bg-secondary">@Model.Viajes.Count</span>
+            </div>
+            <div class="card-body p-0">
+                @if (!Model.Viajes.Any())
+                {
+                    <p class="text-muted text-center p-4 mb-0">Este pasajero todavía no tiene viajes registrados.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th scope="col">Fecha</th><th scope="col">Ruta</th><th scope="col">Asiento</th><th scope="col">Importe</th><th scope="col">Estado</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var viaje in Model.Viajes)
+                                {
+                                    <tr>
+                                        <td>@viaje.FechaTexto</td>
+                                        <td>@viaje.Ruta</td>
+                                        <td><span class="badge bg-dark">@viaje.Asiento</span></td>
+                                        <td>@viaje.ImporteTexto</td>
+                                        <td><span class="badge text-bg-secondary">@viaje.Estado</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

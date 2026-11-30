@@ -1,6 +1,9 @@
+using AerolineaVIP_Core.Data;
 using AerolineaVIP_Core.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using MongoDB.Driver;
 using System.Diagnostics;
 
 namespace AerolineaVIP_Core.Controllers
@@ -9,16 +12,68 @@ namespace AerolineaVIP_Core.Controllers
     {
         private readonly ILogger<HomeController> _logger;
         private readonly UserManager<IdentityUser> _userManager;
+        private readonly AerolineaMongoContext _context;
 
-        public HomeController(ILogger<HomeController> logger, UserManager<IdentityUser> userManager)
+        public HomeController(ILogger<HomeController> logger, UserManager<IdentityUser> userManager, AerolineaMongoContext context)
         {
             _logger = logger;
             _userManager = userManager;
+            _context = context;
         }
 
-        public IActionResult Index()
+        //******************** PANTALLA 1: inicio con el buscador de vuelos ********************
+        public async Task<IActionResult> Index()
         {
+            var origenes = new List<SelectListItem>();
+            var destinos = new List<SelectListItem>();
+
+            try
+            {
+                var aeropuertos = await _context.Aeropuertos
+                    .Find(a => a.activo)
+                    .SortBy(a => a.localidad)
+                    .ToListAsync();
+
+                origenes = aeropuertos
+                    .Select(a => new SelectListItem
+                    {
+                        Value = a.codigoIATA,
+                        Text = a.localidad + " (" + a.codigoIATA + ")",
+                        Selected = a.codigoIATA == "UIO"
+                    })
+                    .ToList();
+
+                // Destinos del origen que aparece seleccionado al abrir la página
+                var inicial = origenes.FirstOrDefault(o => o.Selected)?.Value ?? origenes.FirstOrDefault()?.Value;
+                destinos = (await Ruta.ObtenerDestinosAsync(_context, inicial))
+                    .Select(d => new SelectListItem { Value = d.codigoIATA, Text = d.localidad + " (" + d.codigoIATA + ")" })
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "No se pudieron cargar los aeropuertos del buscador de inicio.");
+                TempData["Error"] = "No se pudieron cargar los destinos. Intente nuevamente más tarde.";
+            }
+
+            ViewData["Origenes"] = origenes;
+            ViewData["Destinos"] = destinos;
             return View();
+        }
+
+        // Destinos alcanzables desde un origen; lo consulta el buscador de la pantalla 1 (jQuery)
+        [HttpGet]
+        public async Task<IActionResult> Destinos(string? origen)
+        {
+            try
+            {
+                var destinos = await Ruta.ObtenerDestinosAsync(_context, origen);
+                return Json(destinos.Select(d => new { codigo = d.codigoIATA, texto = d.localidad + " (" + d.codigoIATA + ")" }));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "No se pudieron consultar los destinos del origen {Origen}.", origen);
+                return Json(Array.Empty<object>());
+            }
         }
 
         public IActionResult Privacy()

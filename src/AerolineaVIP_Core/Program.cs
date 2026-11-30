@@ -7,6 +7,7 @@ using AerolineaVIP_Core.Roles;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using AerolineaVIP_Core.Models;
+using AerolineaVIP_Core.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -42,6 +43,7 @@ builder.Services.AddControllersWithViews(o =>
     o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
 
 builder.Services.AddScoped<ServicioPermisos>();
+builder.Services.AddScoped<ServicioReportes>();
 
 //******************** Servicio de Autenticación *********************************
 

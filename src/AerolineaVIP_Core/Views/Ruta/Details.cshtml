@@ -1,0 +1,145 @@
+@model AerolineaVIP_Core.Models.Ruta
+@using AerolineaVIP_Core.Models
+@using AerolineaVIP_Core.Roles
+@inject ServicioPermisos Permisos
+@{
+    ViewData["Title"] = "Detalle de la ruta";
+    var puedeEditar = await Permisos.TienePermisoAsync(User, ModulosPermiso.Rutas, AccionesPermiso.Actualizar);
+    var puedeEliminar = await Permisos.TienePermisoAsync(User, ModulosPermiso.Rutas, AccionesPermiso.Eliminar);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-dark mb-1">CATÁLOGO DE OPERACIÓN</span>
+        <h2 class="mb-1">Ruta @Model.RutaTexto</h2>
+        <p class="text-muted mb-0">@Model.RutaCompletaTexto</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Volver a rutas</a>
+</div>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success" role="status">@TempData["Mensaje"]</div>
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Origen</dt>
+            <dd class="col-sm-9">@Model.origen.nombre (@Model.origen.localidad) · @Model.origen.codigoIATA</dd>
+
+            <dt class="col-sm-3">Destino</dt>
+            <dd class="col-sm-9">@Model.destino.nombre (@Model.destino.localidad) · @Model.destino.codigoIATA</dd>
+
+            <dt class="col-sm-3">Tarifa referencial</dt>
+            <dd class="col-sm-9">@Model.PrecioTexto</dd>
+
+            <dt class="col-sm-3">Estado</dt>
+            <dd class="col-sm-9"><span class="badge @Model.ClaseEstado">@Model.EstadoTexto</span></dd>
+        </dl>
+    </div>
+    <div class="card-footer bg-white d-flex flex-wrap gap-2">
+        @if (puedeEditar)
+        {
+            <a asp-action="Edit" asp-route-id="@Model._id" class="btn btn-vip">Editar ruta</a>
+        }
+        @if (puedeEliminar)
+        {
+            <a asp-action="Delete" asp-route-id="@Model._id" class="btn btn-outline-danger">Eliminar ruta</a>
+        }
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h3 class="h5 mb-0">Frecuencias (días y horarios)</h3>
+        <span class="badge bg-secondary">@Model.frecuencias.Count</span>
+    </div>
+    <div class="card-body p-0">
+        @if (!Model.frecuencias.Any())
+        {
+            <p class="text-muted text-center p-4 mb-0">Esta ruta todavía no tiene frecuencias. Agregue la primera con el formulario de abajo.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">Día</th>
+                            <th scope="col">Salida</th>
+                            <th scope="col">Llegada</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col" class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var frecuencia in Model.frecuencias.OrderBy(f => f.diaSemana).ThenBy(f => f.horaSalida))
+                        {
+                            <tr>
+                                <td>@Ruta.NombreDia(frecuencia.diaSemana)</td>
+                                <td>@Ruta.Hora(frecuencia.horaSalida)</td>
+                                <td>@Ruta.Hora(frecuencia.horaLlegada)</td>
+                                <td>
+                                    <span class="badge @(frecuencia.activa ? "text-bg-success" : "text-bg-secondary")">
+                                        @(frecuencia.activa ? "Activa" : "Inactiva")
+                                    </span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    @if (puedeEditar)
+                                    {
+                                        <form asp-action="CambiarEstadoFrecuencia" asp-route-id="@Model._id" method="post" class="d-inline">
+                                            <input type="hidden" name="frecuenciaIdSql" value="@frecuencia.idSql" />
+                                            <input type="hidden" name="activa" value="@((!frecuencia.activa).ToString().ToLowerInvariant())" />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                @(frecuencia.activa ? "Desactivar" : "Activar")
+                                            </button>
+                                        </form>
+                                    }
+                                    @if (puedeEliminar)
+                                    {
+                                        <form asp-action="QuitarFrecuencia" asp-route-id="@Model._id" method="post" class="d-inline">
+                                            <input type="hidden" name="frecuenciaIdSql" value="@frecuencia.idSql" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    @if (puedeEditar)
+    {
+        <div class="card-footer bg-white">
+            <h4 class="h6">Agregar frecuencia</h4>
+            <form asp-action="AgregarFrecuencia" asp-route-id="@Model._id" method="post">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label for="diaSemana" class="form-label">Día de operación</label>
+                        <select id="diaSemana" name="diaSemana" class="form-select" required>
+                            @foreach (var dia in Ruta.DiasSemana)
+                            {
+                                <option value="@dia.Valor">@dia.Nombre</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="horaSalida" class="form-label">Hora de salida</label>
+                        <input type="time" id="horaSalida" name="horaSalida" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="horaLlegada" class="form-label">Hora de llegada</label>
+                        <input type="time" id="horaLlegada" name="horaLlegada" class="form-control" required />
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button type="submit" class="btn btn-vip">Agregar</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    }
+</div>

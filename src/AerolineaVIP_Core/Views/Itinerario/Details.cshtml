@@ -1,0 +1,83 @@
+@model AerolineaVIP_Core.Models.Itinerario
+@using AerolineaVIP_Core.Roles
+@inject ServicioPermisos Permisos
+@{
+    ViewData["Title"] = "Detalle del itinerario";
+    var puedeEditar = await Permisos.TienePermisoAsync(User, ModulosPermiso.Itinerarios, AccionesPermiso.Actualizar);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 18</span>
+        <h2 class="mb-1">@Model.referencia</h2>
+        <p class="text-muted mb-0">@Model.nombre</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Volver a itinerarios</a>
+</div>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success" role="status">@TempData["Mensaje"]</div>
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Referencia</dt><dd class="col-sm-9">@Model.referencia</dd>
+            <dt class="col-sm-3">Nombre</dt><dd class="col-sm-9">@Model.nombre</dd>
+            <dt class="col-sm-3">Estado</dt><dd class="col-sm-9"><span class="badge @Model.ClaseEstado">@Model.estado</span></dd>
+            <dt class="col-sm-3">Tramos</dt><dd class="col-sm-9">@Model.NumeroTramos</dd>
+            <dt class="col-sm-3">Tarifa sumada</dt><dd class="col-sm-9">$ @Model.TarifaTotal.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)</dd>
+        </dl>
+    </div>
+    @if (puedeEditar)
+    {
+        <div class="card-footer bg-white">
+            <a asp-action="Edit" asp-route-id="@Model._id" class="btn btn-vip">Editar itinerario</a>
+        </div>
+    }
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white"><h3 class="h5 mb-0">Tramos del itinerario</h3></div>
+    <div class="card-body p-0">
+        @if (!Model.VuelosDelItinerario.Any())
+        {
+            <p class="text-muted text-center p-4 mb-0">Los vuelos de este itinerario ya no están disponibles.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">Orden</th>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Ruta</th>
+                            <th scope="col">Horario</th>
+                            <th scope="col">Tarifa</th>
+                            <th scope="col" class="text-end">Vuelo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ var orden = 1; }
+                        @foreach (var vuelo in Model.VuelosDelItinerario)
+                        {
+                            <tr>
+                                <td><span class="badge bg-dark">Tramo @orden</span></td>
+                                <td>@vuelo.FechaTexto</td>
+                                <td>@vuelo.ruta.origen.localidad (@vuelo.ruta.origen.codigoIATA) &rarr; @vuelo.ruta.destino.localidad (@vuelo.ruta.destino.codigoIATA)</td>
+                                <td>@vuelo.HorarioTexto</td>
+                                <td>@vuelo.PrecioTexto</td>
+                                <td class="text-end">
+                                    <a asp-controller="Vuelo" asp-action="Details" asp-route-id="@vuelo._id" class="btn btn-sm btn-outline-info">Ver vuelo</a>
+                                </td>
+                            </tr>
+                            orden++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

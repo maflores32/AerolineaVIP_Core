@@ -11,14 +11,17 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <span class="badge bg-dark mb-1">PROGRAMACIÓN</span>
+        <span class="badge bg-dark mb-1">PANTALLA 18</span>
         <h2 class="mb-1">Vuelos</h2>
         <p class="text-muted mb-0">Horarios y disponibilidad según la programación vigente.</p>
     </div>
-    @if (puedeCrear)
-    {
-        <a asp-action="Create" class="btn btn-vip">Nuevo vuelo</a>
-    }
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Buscar" class="btn btn-outline-secondary">Buscar vuelos</a>
+        @if (puedeCrear)
+        {
+            <a asp-action="Create" class="btn btn-vip">Nuevo vuelo</a>
+        }
+    </div>
 </div>
 
 @if (TempData["Mensaje"] != null)

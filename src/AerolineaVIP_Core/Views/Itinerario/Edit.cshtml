@@ -1,0 +1,56 @@
+@model AerolineaVIP_Core.Models.Itinerario
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Editar itinerario";
+    var estados = ViewData["Estados"] as SelectList;
+    var vuelos = ViewData["Vuelos"] as List<SelectListItem> ?? new List<SelectListItem>();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 18</span>
+        <h2 class="mb-1">Editar itinerario</h2>
+        <p class="text-muted mb-0">Elija los vuelos en el orden en que se viajan. El destino de un tramo debe ser el origen del siguiente.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Volver a itinerarios</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@Model._id" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="_id" />
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="referencia" class="form-label fw-semibold"></label>
+                    <input asp-for="referencia" class="form-control" maxlength="20" autocomplete="off" placeholder="IT-20261201" />
+                    <span asp-validation-for="referencia" class="text-danger"></span>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="nombre" class="form-label fw-semibold"></label>
+                    <input asp-for="nombre" class="form-control" maxlength="100" placeholder="Quito – Guayaquil – Quito" />
+                    <span asp-validation-for="nombre" class="text-danger"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="estado" class="form-label fw-semibold"></label>
+                    <select asp-for="estado" class="form-select" asp-items="estados">
+                        <option value="">-- Seleccione --</option>
+                    </select>
+                    <span asp-validation-for="estado" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="vuelosSeleccionados" class="form-label fw-semibold"></label>
+                    <select asp-for="vuelosSeleccionados" class="form-select" multiple size="10" asp-items="vuelos"></select>
+                    <div class="form-text">
+                        Mantenga pulsada la tecla Ctrl (o Cmd) para elegir varios vuelos. El orden de los tramos sigue el orden de la lista.
+                    </div>
+                    <span asp-validation-for="vuelosSeleccionados" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-vip">Guardar cambios</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

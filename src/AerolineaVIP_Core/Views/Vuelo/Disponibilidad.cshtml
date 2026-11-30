@@ -1,0 +1,140 @@
+@model AerolineaVIP_Core.Models.Vuelo
+@{
+    ViewData["Title"] = "Disponibilidad de asientos";
+    int numPasajeros = ViewData["Pasajeros"] is int p ? p : 1;
+    int libres = Model.AsientosDisponibles ?? 0;
+    // Cada asiento se identifica por fila y lado: "2D" es fila 2, lado derecho
+    var porCodigo = Model.Asientos.ToDictionary(a => a.Codigo);
+}
+
+@* PANTALLA 7: consulta de disponibilidad y mapa de cabina *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 07</span>
+        <h2 class="mb-0">Disponibilidad y mapa de cabina</h2>
+    </div>
+    <a asp-action="Resultados" asp-route-origen="@Model.ruta.origen.codigoIATA" asp-route-destino="@Model.ruta.destino.codigoIATA"
+       asp-route-fecha="@Model.fechaOperacion.ToString("yyyy-MM-dd")" asp-route-pasajeros="@numPasajeros"
+       class="btn btn-outline-secondary">← Volver a resultados</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white"><h3 class="h5 mb-0">Detalle del vuelo</h3></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Origen</dt>
+                    <dd class="col-sm-7">@Model.OrigenTexto</dd>
+
+                    <dt class="col-sm-5">Destino</dt>
+                    <dd class="col-sm-7">@Model.DestinoTexto</dd>
+
+                    <dt class="col-sm-5">Fecha</dt>
+                    <dd class="col-sm-7">@Model.FechaTexto (@Model.DiaTexto)</dd>
+
+                    <dt class="col-sm-5">Horario</dt>
+                    <dd class="col-sm-7">@Model.HorarioTexto</dd>
+
+                    <dt class="col-sm-5">Aeronave</dt>
+                    <dd class="col-sm-7">@Model.AeronaveTexto</dd>
+
+                    <dt class="col-sm-5">Tarifa ref.</dt>
+                    <dd class="col-sm-7 text-success"><strong>@Model.PrecioTexto</strong></dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><h3 class="h5 mb-0">Ocupación (capacidad: @Model.Capacidad)</h3></div>
+            <div class="card-body">
+                <div class="d-flex gap-2 mb-3">
+                    <span class="badge bg-success p-2 flex-fill text-center">Disponibles: @libres</span>
+                    <span class="badge bg-secondary p-2 flex-fill text-center">Ocupados: @Model.AsientosOcupados</span>
+                </div>
+
+                @if (libres >= numPasajeros && libres > 0)
+                {
+                    <p class="text-muted small">Hay lugar para los @numPasajeros pasajero(s) solicitados.</p>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        @* La selección de asiento y la reserva (pantallas 8 a 10) se implementan en la siguiente etapa *@
+                        <div class="alert alert-info mb-0">La selección de asientos estará disponible en la siguiente etapa.</div>
+                    }
+                    else
+                    {
+                        <div class="d-grid">
+                            <a class="btn btn-vip" asp-area="Identity" asp-page="/Account/Login"
+                               asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)">Inicie sesión para reservar</a>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="alert alert-danger mb-0">No hay suficientes asientos disponibles para @numPasajeros pasajero(s).</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h3 class="h5 text-center mb-1">Distribución de cabina</h3>
+                <p class="text-center text-muted small mb-3">@Model.AeronaveTexto</p>
+
+                <div class="d-flex justify-content-center gap-4 mb-4">
+                    <span><span class="badge bg-success">&nbsp;&nbsp;</span> Disponible</span>
+                    <span><span class="badge bg-danger">&nbsp;&nbsp;</span> Ocupado</span>
+                </div>
+
+                @if (!Model.Asientos.Any())
+                {
+                    <div class="alert alert-warning text-center mb-0">Este vuelo todavía no tiene una aeronave asignada.</div>
+                }
+                else
+                {
+                    <div class="cabin-box">
+                        <div class="cockpit-header">▲ CABINA DE MANDO ▲</div>
+
+                        @for (int fila = 1; fila <= Model.Asientos.Count; fila++)
+                        {
+                            porCodigo.TryGetValue(fila + "I", out var izquierdo);
+                            porCodigo.TryGetValue(fila + "D", out var derecho);
+
+                            if (izquierdo == null && derecho == null) { continue; }
+
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    @if (izquierdo != null)
+                                    {
+                                        <div class="seat-card @(izquierdo.Ocupado ? "seat-rojo" : "seat-verde")" title="@izquierdo.Ubicacion">
+                                            <div class="fs-5">@izquierdo.Codigo</div>
+                                            <small>@izquierdo.EstadoTexto</small>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="seat-vacio text-muted small"><em>Acceso / Galley</em></div>
+                                    }
+                                </div>
+
+                                <div class="aisle-label">Fila @fila</div>
+
+                                <div>
+                                    @if (derecho != null)
+                                    {
+                                        <div class="seat-card @(derecho.Ocupado ? "seat-rojo" : "seat-verde")" title="@derecho.Ubicacion">
+                                            <div class="fs-5">@derecho.Codigo</div>
+                                            <small>@derecho.EstadoTexto</small>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
