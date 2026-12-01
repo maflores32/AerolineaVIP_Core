@@ -48,12 +48,17 @@ namespace AerolineaVIP_Core.Roles
                     await roleManager.AddClaimAsync(rol, new Claim(PermisosPredeterminados.MarcaSiembra, PermisosPredeterminados.VersionSiembra));
                 }
 
-                // 3. Usuarios iniciales (semilla): superusuario, administrador y counter creados por código
+                // 3. Usuarios iniciales (semilla) de los cuatro roles, creados por código.
+                //    Los dos pasajeros usan el mismo Id que ya traen las reservas semilla del script
+                //    02 de Mongo (RV00000001/06/11 y RV00000002/07/12), para poder iniciar sesión y
+                //    probar "Mis reservas", pago y check-in con datos ya cargados.
                 var users = new[]
                 {
-                    new { Username = "Counter", Email = "counter@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.Counter } },
-                    new { Username = "Administrador", Email = "admin@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.Administrador } },
-                    new { Username = "SuperUsuario", Email = "superusuario@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.SuperUsuario } }
+                    new { Id = (string?)null, Username = "Counter", Email = "counter@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.Counter } },
+                    new { Id = (string?)null, Username = "Administrador", Email = "admin@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.Administrador } },
+                    new { Id = (string?)null, Username = "SuperUsuario", Email = "superusuario@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.SuperUsuario } },
+                    new { Id = (string?)"7c1e4a20-0001-4b6e-9a01-000000000001", Username = "Pasajero1", Email = "pasajero1@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.Pasajero } },
+                    new { Id = (string?)"7c1e4a20-0002-4b6e-9a01-000000000002", Username = "Pasajero2", Email = "pasajero2@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.Pasajero } }
                 };
 
                 foreach (var userInfo in users)
@@ -61,7 +66,9 @@ namespace AerolineaVIP_Core.Roles
                     var user = await userManager.FindByNameAsync(userInfo.Username);
                     if (user == null)
                     {
-                        user = new IdentityUser { UserName = userInfo.Username, Email = userInfo.Email, EmailConfirmed = true };
+                        user = userInfo.Id == null
+                            ? new IdentityUser { UserName = userInfo.Username, Email = userInfo.Email, EmailConfirmed = true }
+                            : new IdentityUser { Id = userInfo.Id, UserName = userInfo.Username, Email = userInfo.Email, EmailConfirmed = true };
                         var result = await userManager.CreateAsync(user, userInfo.Password);
                         if (result.Succeeded)
                         {
@@ -74,19 +81,6 @@ namespace AerolineaVIP_Core.Roles
                                 string.Join("; ", result.Errors.Select(e => e.Description)));
                         }
                     }
-                }
-
-                // 4. Pasajero demo con el Id fijo de las reservas R01, R06 y R11 del script 02 de Mongo
-                //    (así "Mis reservas" muestra datos). Solo escribe en Identity; no toca los scripts.
-                const string idPasajeroDemo = "7c1e4a20-0001-4b6e-9a01-000000000001";
-                if (await userManager.FindByIdAsync(idPasajeroDemo) == null && await userManager.FindByNameAsync("repinos1") == null)
-                {
-                    var demo = new IdentityUser { Id = idPasajeroDemo, UserName = "repinos1", Email = "repinos1@gmail.com", EmailConfirmed = true };
-                    var resultadoDemo = await userManager.CreateAsync(demo, "123");
-                    if (resultadoDemo.Succeeded)
-                        await userManager.AddToRoleAsync(demo, NombresRol.Pasajero);
-                    else
-                        logger?.LogWarning("No se pudo crear el pasajero demo: {Errores}", string.Join("; ", resultadoDemo.Errors.Select(e => e.Description)));
                 }
             }
             catch (Exception ex)

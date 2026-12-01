@@ -9,11 +9,9 @@ using MongoDB.Driver;
 
 namespace AerolineaVIP_Core.Models
 {
-    // CLASE PARCIAL de Vuelo (Guía 2 - Paso 1.3).
-    // Aquí viven las validaciones (a través de VueloMetadata) y la lógica de negocio del vuelo:
+    // CLASE PARCIAL de Vuelo: validaciones (a través de VueloMetadata) y lógica de negocio del vuelo:
     // armado del documento embebido, búsqueda pública, ocupación y mapa de asientos.
     // La entidad (Vuelo.cs) solo declara los campos que se guardan en MongoDB.
-    // NOTA: en ASP.NET Core se usa ModelMetadataType (no [MetadataType]).
     [ModelMetadataType(typeof(VueloMetadata))]
     public partial class Vuelo
     {
