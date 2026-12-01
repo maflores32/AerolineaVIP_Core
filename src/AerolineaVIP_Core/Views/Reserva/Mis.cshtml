@@ -1,0 +1,101 @@
+@model List<AerolineaVIP_Core.Models.Reserva>
+@using AerolineaVIP_Core.Models
+@{
+    ViewData["Title"] = "Mis reservas";
+    bool esStaff = ViewData["EsStaff"] is true;
+    var estadoFiltro = ViewData["Estado"] as string;
+    var asignacionesPorReserva = ViewData["AsignacionesPorReserva"] as Dictionary<string, List<Asignacion>> ?? new();
+    var vuelosPorId = ViewData["VuelosPorId"] as Dictionary<string, Vuelo> ?? new();
+}
+
+@* PANTALLA 13: mis reservas / gestión de reservas (counter) *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 13</span>
+        <h2 class="mb-0">@(esStaff ? "Gestión de reservas" : "Mis reservas")</h2>
+        <p class="text-muted mb-0">@(esStaff ? "Consulte reservas de los pasajeros." : "Consulte el estado de sus reservas.")</p>
+    </div>
+    @if (!esStaff)
+    {
+        <a asp-controller="Vuelo" asp-action="Buscar" class="btn btn-vip">+ Nueva reserva</a>
+    }
+</div>
+
+<div class="card-aerolinea mb-3">
+    <form method="get" asp-action="Mis" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Filtrar por estado</label>
+            <select name="estado" class="form-select">
+                <option value="">-- Todos los estados --</option>
+                <option value="PENDIENTE" selected="@(estadoFiltro == "PENDIENTE")">PENDIENTE</option>
+                <option value="CONFIRMADA" selected="@(estadoFiltro == "CONFIRMADA")">CONFIRMADA</option>
+                <option value="CANCELADA" selected="@(estadoFiltro == "CANCELADA")">CANCELADA</option>
+                <option value="EXPIRADA" selected="@(estadoFiltro == "EXPIRADA")">EXPIRADA</option>
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-vip">Filtrar</button>
+            <a asp-action="Mis" class="btn btn-outline-secondary">Ver todas</a>
+        </div>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Aún no hay reservas con el criterio seleccionado.</div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Código</th>
+                        <th>Vuelo / Ruta</th>
+                        <th>Fecha vuelo</th>
+                        <th>Pasajeros</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var reserva in Model)
+                    {
+                        var asignaciones = asignacionesPorReserva.GetValueOrDefault(reserva._id, new List<Asignacion>());
+                        var vuelo = asignaciones.Count > 0 ? vuelosPorId.GetValueOrDefault(asignaciones[0].vueloId) : null;
+                        var total = asignaciones.Sum(a => a.importeTramo);
+
+                        <tr>
+                            <td><strong>@reserva.CodigoTexto</strong><br /><small class="text-muted">Creada: @reserva.FechaTexto</small></td>
+                            <td>
+                                @if (vuelo != null)
+                                {
+                                    <strong>@vuelo.RutaTexto</strong><br /><small>@vuelo.OrigenTexto &rarr; @vuelo.DestinoTexto</small>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Sin tramos</span>
+                                }
+                            </td>
+                            <td>@(vuelo == null ? "—" : vuelo.FechaTexto + " · " + vuelo.HorarioTexto)</td>
+                            <td>@asignaciones.Count pasajero(s)</td>
+                            <td><strong>$ @total.ToString("N2")</strong></td>
+                            <td><span class="badge @reserva.ClaseEstado">@reserva.estado</span></td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center gap-2">
+                                    <a asp-action="Details" asp-route-id="@reserva._id" class="btn btn-sm btn-outline-primary">@(esStaff ? "Ver reserva" : "Gestionar")</a>
+                                    @if (!esStaff && reserva.estado == "PENDIENTE")
+                                    {
+                                        <a asp-controller="Compra" asp-action="Pagar" asp-route-reservaId="@reserva._id" class="btn btn-sm btn-vip">Pagar</a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

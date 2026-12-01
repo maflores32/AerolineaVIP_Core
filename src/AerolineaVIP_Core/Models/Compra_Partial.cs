@@ -2,13 +2,33 @@ using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using AerolineaVIP_Core.Data;
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using MongoDB.Driver;
 
 namespace AerolineaVIP_Core.Models
 {
+    // CLASE PARCIAL de Compra: validaciones (CompraMetadata) y la lógica de negocio del
+    // pago simulado (pantalla 11), la confirmación de compra (pantalla 12) y los
+    // comprobantes académicos embebidos (pantalla 16).
     [ModelMetadataType(typeof(CompraMetadata))]
     public partial class Compra : IValidatableObject
     {
+        // Estados de una compra (catálogo EstadoCompra)
+        public const string EstadoPendiente = "PENDIENTE";
+        public const string EstadoPagada = "PAGADA";
+        public const string EstadoAnulada = "ANULADA";
+
+        // Estados de un pago simulado (catálogo EstadoPago)
+        public const string EstadoPagoAprobado = "APROBADO";
+        public const string EstadoPagoRechazado = "RECHAZADO";
+
+        // Tipos de comprobante que se emiten al aprobar el pago (catálogo TipoComprobante)
+        public const string TipoComprobanteConfirmacion = "CONFIRMACION";
+        public const string TipoComprobanteFactura = "FACTURA";
+        public const string EstadoComprobanteEmitido = "EMITIDO";
+
         [BsonIgnore] public string FechaTexto => fechaCompra.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
         [BsonIgnore] public string ImporteTexto => "$ " + importe.ToString("N2", CultureInfo.InvariantCulture) + " " + moneda;
 
@@ -26,6 +46,178 @@ namespace AerolineaVIP_Core.Models
                 if (p.importe <= 0)
                     yield return new ValidationResult("El importe de cada pago debe ser mayor a cero.", new[] { nameof(pagos) });
             }
+        }
+
+        // ---------- LÓGICA DE NEGOCIO: PAGO SIMULADO (pantallas 11 y 12) ----------
+
+        // Procesa el pago simulado de una reserva PENDIENTE. Si el banco simulado aprueba el
+        // pago, la compra queda PAGADA, se emiten sus comprobantes y la reserva y sus
+        // asignaciones pasan a CONFIRMADA; si lo rechaza, la compra queda PENDIENTE con el
+        // intento fallido registrado y la reserva no se toca (se puede reintentar).
+        public static async Task<(Compra? Compra, List<ValidationResult> Errores)> ProcesarPagoAsync(
+            AerolineaMongoContext db, string reservaId,
+            string metodoPagoCodigo, string marcaTarjetaCodigo, string? nombreTitular, string? numeroTarjeta, string? cvv)
+        {
+            var errores = new List<ValidationResult>();
+
+            var reserva = await db.Reservas.Find(r => r._id == reservaId).FirstOrDefaultAsync();
+            if (reserva == null)
+            {
+                errores.Add(new ValidationResult("La reserva no existe.", new[] { string.Empty }));
+                return (null, errores);
+            }
+            if (reserva.estado != Reserva.EstadoPendiente)
+            {
+                errores.Add(new ValidationResult("Esta reserva ya no está pendiente de pago.", new[] { string.Empty }));
+                return (null, errores);
+            }
+
+            var asignaciones = await Asignacion.DeReservaAsync(db, reservaId);
+            if (asignaciones.Count == 0)
+            {
+                errores.Add(new ValidationResult("La reserva no tiene asientos registrados.", new[] { string.Empty }));
+                return (null, errores);
+            }
+
+            var metodo = await db.Catalogos.Find(c => c.tipo == "MetodoPago" && c.codigo == metodoPagoCodigo && c.activo == true).FirstOrDefaultAsync();
+            if (metodo == null)
+                errores.Add(new ValidationResult("Seleccione un método de pago válido.", new[] { "metodoPagoCodigo" }));
+
+            var marca = await db.Catalogos.Find(c => c.tipo == "MarcaTarjeta" && c.codigo == marcaTarjetaCodigo && c.activa == true).FirstOrDefaultAsync();
+            if (marca == null)
+                errores.Add(new ValidationResult("Seleccione una marca de tarjeta válida.", new[] { "marcaTarjetaCodigo" }));
+
+            var numeroLimpio = Regex.Replace(numeroTarjeta ?? "", @"\s", "");
+            if (marca != null && (numeroLimpio.Length != (marca.longitudNumero ?? 16) || !numeroLimpio.All(char.IsAsciiDigit)))
+            {
+                errores.Add(new ValidationResult(
+                    $"El número de tarjeta debe tener {marca.longitudNumero ?? 16} dígitos para {marca.descripcion}.", new[] { "numeroTarjeta" }));
+            }
+            if (marca != null && (string.IsNullOrWhiteSpace(cvv) || cvv.Length != (marca.longitudCodigoSeguridad ?? 3) || !cvv.All(char.IsAsciiDigit)))
+            {
+                errores.Add(new ValidationResult(
+                    $"El código de seguridad debe tener {marca.longitudCodigoSeguridad ?? 3} dígitos.", new[] { "cvv" }));
+            }
+            if (string.IsNullOrWhiteSpace(nombreTitular))
+                errores.Add(new ValidationResult("El nombre del titular es obligatorio.", new[] { "nombreTitular" }));
+
+            if (errores.Count > 0) return (null, errores);
+
+            var importe = asignaciones.Sum(a => a.importeTramo);
+            var ultimosCuatro = numeroLimpio.Length >= 4 ? numeroLimpio[^4..] : numeroLimpio.PadLeft(4, '0');
+
+            // Simulación académica del banco (DP-06): se rechaza solo la tarjeta de prueba
+            // terminada en 0000, igual que en los datos de ejemplo cargados en MongoDB.
+            var aprobado = ultimosCuatro != "0000";
+
+            var idSqlCompra = await db.SiguienteIdSqlAsync(db.Compras, c => c.idSql);
+            var idSqlPago = await SiguienteIdSqlPagoAsync(db);
+            var ahora = DateTime.UtcNow;
+
+            var pago = new PagoCompra
+            {
+                idSql = idSqlPago,
+                fechaPago = ahora,
+                importe = importe,
+                estado = aprobado ? EstadoPagoAprobado : EstadoPagoRechazado,
+                metodoPago = metodoPagoCodigo,
+                marcaTarjeta = marcaTarjetaCodigo,
+                ultimosCuatroDigitos = ultimosCuatro,
+                nombreTitular = nombreTitular!.Trim(),
+                codigoOperacion = "SIM-" + reserva.codigoReserva + "-" + idSqlPago.ToString("D2", CultureInfo.InvariantCulture),
+                esSimulado = true,
+                mensajeResultado = aprobado
+                    ? "Pago simulado aprobado (dato de demostración)."
+                    : "Pago simulado rechazado (dato de demostración)."
+            };
+
+            var comprobantes = new List<ComprobanteCompra>();
+            if (aprobado)
+            {
+                var idSqlComprobante = await SiguienteIdSqlComprobanteAsync(db);
+                comprobantes.Add(new ComprobanteCompra
+                {
+                    idSql = idSqlComprobante,
+                    tipo = TipoComprobanteConfirmacion,
+                    numero = "CNF-" + idSqlCompra.ToString("D6", CultureInfo.InvariantCulture),
+                    fechaEmision = ahora,
+                    estado = EstadoComprobanteEmitido
+                });
+                comprobantes.Add(new ComprobanteCompra
+                {
+                    idSql = idSqlComprobante + 1,
+                    tipo = TipoComprobanteFactura,
+                    numero = "ACAD-" + idSqlCompra.ToString("D6", CultureInfo.InvariantCulture),
+                    fechaEmision = ahora,
+                    estado = EstadoComprobanteEmitido
+                });
+            }
+
+            var compra = new Compra
+            {
+                _id = ObjectId.GenerateNewId().ToString(),
+                idSql = idSqlCompra,
+                reservaId = reservaId,
+                fechaCompra = ahora,
+                importe = importe,
+                moneda = "USD",
+                estado = aprobado ? EstadoPagada : EstadoPendiente,
+                claveIdempotencia = Guid.NewGuid().ToString(),
+                pagos = new List<PagoCompra> { pago },
+                comprobantes = comprobantes
+            };
+
+            await db.Compras.InsertOneAsync(compra);
+
+            if (aprobado)
+            {
+                await db.Reservas.UpdateOneAsync(
+                    Builders<Reserva>.Filter.Eq(r => r._id, reservaId),
+                    Builders<Reserva>.Update.Set(r => r.estado, Reserva.EstadoConfirmada));
+                await Asignacion.ConfirmarPorReservaAsync(db, reservaId);
+            }
+            else
+            {
+                errores.Add(new ValidationResult(pago.mensajeResultado!, new[] { string.Empty }));
+            }
+
+            return (compra, errores);
+        }
+
+        private static async Task<int> SiguienteIdSqlPagoAsync(AerolineaMongoContext db)
+        {
+            var compras = await db.Compras.Find(Builders<Compra>.Filter.Empty).Project(c => c.pagos).ToListAsync();
+            var maximo = compras.SelectMany(p => p).Select(p => p.idSql).DefaultIfEmpty(0).Max();
+            return maximo + 1;
+        }
+
+        private static async Task<int> SiguienteIdSqlComprobanteAsync(AerolineaMongoContext db)
+        {
+            var compras = await db.Compras.Find(Builders<Compra>.Filter.Empty).Project(c => c.comprobantes).ToListAsync();
+            var maximo = compras.SelectMany(c => c).Select(c => c.idSql).DefaultIfEmpty(0).Max();
+            return maximo + 1;
+        }
+
+        // ---------- LÓGICA DE NEGOCIO: COMPROBANTES (pantalla 16) ----------
+
+        // Compras pagadas de las reservas de un usuario (o de todas, si usuarioId es null:
+        // uso del counter/administrador), opcionalmente filtradas por código de reserva.
+        public static async Task<List<Compra>> ObtenerComprasConComprobantesAsync(
+            AerolineaMongoContext db, string? usuarioId, string? codigoReserva)
+        {
+            var filtroReservas = Reserva.ArmarFiltro(usuarioId, null);
+            if (!string.IsNullOrWhiteSpace(codigoReserva))
+            {
+                filtroReservas &= Builders<Reserva>.Filter.Eq(r => r.codigoReserva, codigoReserva.Trim());
+            }
+
+            var idsReservas = await db.Reservas.Find(filtroReservas).Project(r => r._id).ToListAsync();
+            if (idsReservas.Count == 0) return new List<Compra>();
+
+            return await db.Compras
+                .Find(Builders<Compra>.Filter.In(c => c.reservaId, idsReservas) & Builders<Compra>.Filter.Eq(c => c.estado, EstadoPagada))
+                .SortByDescending(c => c.fechaCompra)
+                .ToListAsync();
         }
     }
 

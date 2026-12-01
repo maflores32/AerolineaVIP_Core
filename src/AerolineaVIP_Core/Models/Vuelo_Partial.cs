@@ -30,10 +30,15 @@ namespace AerolineaVIP_Core.Models
         [BsonIgnore]
         public string? aeronaveId { get; set; }
 
-        // Clase de apoyo para mostrar el mapa de asientos (pantallas 7 y 8)
+        // Clase de apoyo para mostrar el mapa de asientos (pantallas 7 y 8).
+        // NumeroAsiento es el mismo que usa Asignacion.numeroAsiento: es lo que se envía
+        // al seleccionar un asiento, no el código de texto (que es solo para mostrar).
         public class AsientoVuelo
         {
+            public int NumeroAsiento { get; set; }
             public string Codigo { get; set; } = "";
+            public int Fila { get; set; }
+            public string Lado { get; set; } = "";
             public string Ubicacion { get; set; } = "";
             public bool Ocupado { get; set; }
             public string EstadoTexto => Ocupado ? "Ocupado" : "Disponible";
@@ -142,7 +147,10 @@ namespace AerolineaVIP_Core.Models
                     .OrderBy(a => a.numeroAsiento)
                     .Select(a => new AsientoVuelo
                     {
+                        NumeroAsiento = a.numeroAsiento,
                         Codigo = a.codigo,
+                        Fila = a.fila,
+                        Lado = a.lado,
                         Ubicacion = a.ubicacion,
                         Ocupado = numerosOcupados.Contains(a.numeroAsiento)
                     })

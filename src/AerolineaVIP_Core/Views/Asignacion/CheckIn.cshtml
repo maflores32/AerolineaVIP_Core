@@ -1,0 +1,139 @@
+@model AerolineaVIP_Core.Models.Reserva?
+@using AerolineaVIP_Core.Models
+@{
+    ViewData["Title"] = "Web check-in";
+    var vuelo = ViewData["Vuelo"] as Vuelo;
+    var asignaciones = ViewData["Asignaciones"] as List<Asignacion> ?? new();
+    var pasajerosPorId = ViewData["PasajerosPorId"] as Dictionary<string, Pasajero> ?? new();
+    var ventanaAbierta = ViewData["VentanaAbierta"] is true;
+    var codigoBuscado = ViewData["CodigoBuscado"] as string;
+    var errorCheckIn = ViewData["ErrorCheckIn"] as string;
+}
+
+@if (TempData["ErrorCheckIn"] != null)
+{
+    <div class="alert alert-warning no-print">@TempData["ErrorCheckIn"]</div>
+}
+@if (TempData["MensajeCheckIn"] != null)
+{
+    <div class="alert alert-success no-print">@TempData["MensajeCheckIn"]</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 15</span>
+        <h2 class="mb-0">Web check-in y pases de abordar</h2>
+        <p class="text-muted mb-0">Confirme la asistencia de los pasajeros y vea sus tarjetas de embarque.</p>
+    </div>
+</div>
+
+<div class="card-aerolinea mb-4 no-print">
+    <form method="get" asp-action="CheckIn" class="row g-3 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label fw-semibold">Ingrese el código de reserva</label>
+            <input type="text" name="codigoReserva" value="@codigoBuscado" class="form-control" placeholder="Ej. RV00000001" required />
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-vip w-100">Consultar check-in</button>
+        </div>
+        <div class="col-md-3">
+            <small class="text-muted">Disponible para reservas <strong>CONFIRMADAS</strong>.</small>
+        </div>
+    </form>
+</div>
+
+@if (errorCheckIn != null)
+{
+    <div class="alert alert-warning no-print"><strong>Atención:</strong> @errorCheckIn</div>
+}
+
+@if (Model != null && Model.estado == "CONFIRMADA")
+{
+    <div class="printable-area">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h4>Reserva: <span class="text-primary">@Model.CodigoTexto</span></h4>
+                @if (vuelo != null)
+                {
+                    <p class="text-muted mb-0">Vuelo <strong>@vuelo.RutaTexto</strong> · @vuelo.OrigenTexto &rarr; @vuelo.DestinoTexto · @vuelo.FechaTexto a las @vuelo.HorarioTexto</p>
+                }
+            </div>
+            <button onclick="window.print();" class="btn btn-outline-dark no-print">Imprimir pases de abordar</button>
+        </div>
+
+        @foreach (var asig in asignaciones)
+        {
+            var pasajero = pasajerosPorId.GetValueOrDefault(asig.pasajeroId);
+            bool listo = asig.TieneCheckIn;
+
+            <div class="card-aerolinea mb-3">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="badge bg-dark mb-1">AEROLÍNEA VIP · BOARDING PASS</span>
+                        <h4 class="mb-1">@(pasajero?.NombreCompleto ?? "—")</h4>
+                        <p class="text-muted small mb-0">@(pasajero?.DocumentoTexto) · Tel: @(pasajero?.TelefonoTexto)</p>
+                    </div>
+                    <div class="text-end">
+                        <span class="fs-4 badge bg-danger p-2">ASIENTO #@asig.numeroAsiento</span>
+                        @if (vuelo != null)
+                        {
+                            <div class="small text-muted mt-1">Cabina @vuelo.AeronaveTexto</div>
+                        }
+                    </div>
+                </div>
+                <hr />
+                <div class="row text-center">
+                    <div class="col-3 border-end">
+                        <small class="text-muted d-block">ORIGEN</small>
+                        <strong class="fs-5">@(vuelo?.ruta.origen.codigoIATA ?? "—")</strong>
+                    </div>
+                    <div class="col-3 border-end">
+                        <small class="text-muted d-block">DESTINO</small>
+                        <strong class="fs-5">@(vuelo?.ruta.destino.codigoIATA ?? "—")</strong>
+                    </div>
+                    <div class="col-3 border-end">
+                        <small class="text-muted d-block">SALIDA</small>
+                        <strong class="fs-5">@(vuelo == null ? "—" : Ruta.Hora(vuelo.frecuencia.horaSalida))</strong>
+                    </div>
+                    <div class="col-3">
+                        <small class="text-muted d-block">ESTADO</small>
+                        @if (listo)
+                        {
+                            <span class="badge bg-success">CHECK-IN LISTO</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark">PENDIENTE</span>
+                        }
+                    </div>
+                </div>
+
+                @if (!listo && ventanaAbierta)
+                {
+                    <div class="mt-3 text-end no-print">
+                        <form method="post" asp-action="RegistrarCheckIn" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="asignacionId" value="@asig._id" />
+                            <input type="hidden" name="codigoReserva" value="@Model.codigoReserva" />
+                            <button type="submit" class="btn btn-vip">Completar check-in de este pasajero</button>
+                        </form>
+                    </div>
+                }
+                else if (!listo)
+                {
+                    <div class="alert alert-info mt-3 mb-0 no-print">El check-in no está disponible para este vuelo.</div>
+                }
+                else if (asig.checkIn != null)
+                {
+                    <div class="mt-2 text-end text-muted small">Check-in registrado el @asig.checkIn.fechaRegistro.ToString("dd/MM/yyyy HH:mm")</div>
+                }
+            </div>
+        }
+    </div>
+}
+
+<style>
+    @@media print {
+        .no-print { display: none !important; }
+    }
+</style>

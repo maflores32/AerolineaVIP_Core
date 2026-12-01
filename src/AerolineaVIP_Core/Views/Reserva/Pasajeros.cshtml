@@ -1,0 +1,100 @@
+@model List<AerolineaVIP_Core.Models.Pasajero>
+@using AerolineaVIP_Core.Models
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Datos de pasajeros";
+    var vuelo = ViewData["Vuelo"] as Vuelo;
+    var asientos = ViewData["Asientos"] as List<int> ?? new List<int>();
+    var asientosElegidos = ViewData["AsientosElegidos"] as List<Vuelo.AsientoVuelo?> ?? new List<Vuelo.AsientoVuelo?>();
+    var tiposDocumento = ViewData["TiposDocumento"] as SelectList;
+}
+
+@* PANTALLA 9: registro de datos de pasajero por cada asiento elegido *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 09</span>
+        <h2 class="mb-0">Datos de los pasajeros</h2>
+        @if (vuelo != null)
+        {
+            <p class="text-muted mb-0">Vuelo @vuelo.RutaTexto · @vuelo.FechaTexto (@vuelo.HorarioTexto)</p>
+        }
+    </div>
+    @if (vuelo != null)
+    {
+        <a asp-action="Seleccionar" asp-route-vueloId="@vuelo._id" asp-route-pasajeros="@Model.Count" class="btn btn-outline-secondary">← Cambiar asientos</a>
+    }
+</div>
+
+<div asp-validation-summary="All" class="text-danger"></div>
+
+<form method="post" asp-action="Crear">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="vueloId" value="@vuelo?._id" />
+    @for (int i = 0; i < asientos.Count; i++)
+    {
+        <input type="hidden" name="asientos" value="@asientos[i]" />
+    }
+
+    @for (int i = 0; i < Model.Count; i++)
+    {
+        var asiento = i < asientosElegidos.Count ? asientosElegidos[i] : null;
+
+        <div class="card-aerolinea mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="mb-0">
+                    Pasajero @(i + 1)
+                    @if (asiento != null)
+                    {
+                        <span class="badge bg-success ms-2">Asiento @asiento.Codigo</span>
+                    }
+                </h5>
+                @if (vuelo != null)
+                {
+                    <span class="fw-bold text-primary">Tarifa: @vuelo.PrecioTexto</span>
+                }
+            </div>
+            <hr />
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Tipo de documento</label>
+                    <select name="pasajeros[@i].tipoDocumentoCodigo" class="form-select" asp-items="tiposDocumento">
+                        <option value="">Seleccione...</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Número de documento</label>
+                    <input name="pasajeros[@i].numeroDocumento" class="form-control" placeholder="Ej. 1712345678" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Nombres</label>
+                    <input name="pasajeros[@i].nombres" class="form-control" placeholder="Nombres completos" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Apellidos</label>
+                    <input name="pasajeros[@i].apellidos" class="form-control" placeholder="Apellidos completos" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Fecha de nacimiento</label>
+                    <input name="pasajeros[@i].fechaNacimiento" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Correo</label>
+                    <input name="pasajeros[@i].correo" type="email" class="form-control" placeholder="pasajero@correo.com" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Teléfono</label>
+                    <input name="pasajeros[@i].telefono" class="form-control" placeholder="Ej. 0991234567" />
+                </div>
+            </div>
+            <p class="small text-muted mb-0 mt-2">Si el documento ya está registrado, se reutilizan sus datos y los campos anteriores se ignoran.</p>
+        </div>
+    }
+
+    <div class="card-aerolinea d-flex flex-row justify-content-between align-items-center">
+        <div>
+            <span class="text-muted">Total estimado (@Model.Count pasajero(s)):</span>
+            <strong class="fs-4 ms-2">@(vuelo == null ? "" : "$ " + (vuelo.Precio * Model.Count).ToString("N2"))</strong>
+        </div>
+        <button type="submit" class="btn btn-vip btn-lg">Confirmar reserva →</button>
+    </div>
+</form>

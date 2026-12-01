@@ -1,0 +1,105 @@
+@model AerolineaVIP_Core.Models.Compra
+@using AerolineaVIP_Core.Models
+@{
+    ViewData["Title"] = "Compra confirmada";
+    var reserva = ViewData["Reserva"] as Reserva;
+    var asignaciones = ViewData["Asignaciones"] as List<Asignacion> ?? new();
+    var pasajerosPorId = ViewData["PasajerosPorId"] as Dictionary<string, Pasajero> ?? new();
+    var vuelo = ViewData["Vuelo"] as Vuelo;
+    var pago = Model.pagos.FirstOrDefault();
+}
+
+@* PANTALLA 12: confirmación de compra *@
+<div class="card-aerolinea mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <span class="badge bg-dark mb-1">PANTALLA 12</span>
+            <h2 class="mb-1 text-success">¡Compra confirmada exitosamente!</h2>
+            <p class="text-muted mb-0">Su pago simulado fue aprobado. Sus asientos quedaron confirmados.</p>
+        </div>
+        <span class="badge bg-success p-2 fs-6">@Model.estado</span>
+    </div>
+    <hr />
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <h5>Detalle de la transacción</h5>
+            <dl class="row mb-0">
+                <dt class="col-sm-5">Código reserva:</dt>
+                <dd class="col-sm-7"><strong class="fs-5 text-primary">@(reserva?.CodigoTexto)</strong></dd>
+
+                <dt class="col-sm-5">Fecha de compra:</dt>
+                <dd class="col-sm-7">@Model.FechaTexto</dd>
+
+                <dt class="col-sm-5">Total pagado:</dt>
+                <dd class="col-sm-7"><strong class="text-success fs-5">@Model.ImporteTexto</strong></dd>
+
+                @if (pago != null)
+                {
+                    <dt class="col-sm-5">Operación:</dt>
+                    <dd class="col-sm-7">@pago.codigoOperacion</dd>
+
+                    <dt class="col-sm-5">Tarjeta:</dt>
+                    <dd class="col-sm-7">@pago.marcaTarjeta **** @pago.ultimosCuatroDigitos</dd>
+
+                    <dt class="col-sm-5">Titular:</dt>
+                    <dd class="col-sm-7">@pago.nombreTitular</dd>
+                }
+            </dl>
+        </div>
+
+        @if (vuelo != null)
+        {
+            <div class="col-md-6">
+                <h5>Vuelo confirmado</h5>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Vuelo:</dt>
+                    <dd class="col-sm-8"><strong>@vuelo.RutaTexto</strong></dd>
+
+                    <dt class="col-sm-4">Ruta:</dt>
+                    <dd class="col-sm-8">@vuelo.OrigenTexto &rarr; @vuelo.DestinoTexto</dd>
+
+                    <dt class="col-sm-4">Fecha y hora:</dt>
+                    <dd class="col-sm-8">@vuelo.FechaTexto a las @vuelo.HorarioTexto</dd>
+                </dl>
+            </div>
+        }
+    </div>
+
+    <hr />
+    <h5>Boletos y asientos asignados</h5>
+    <div class="table-responsive mb-4">
+        <table class="table table-bordered align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Pasajero</th>
+                    <th>Identificación</th>
+                    <th>Asiento</th>
+                    <th>Estado</th>
+                    <th class="text-end">Importe</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var asig in asignaciones)
+                {
+                    var pasajero = pasajerosPorId.GetValueOrDefault(asig.pasajeroId);
+                    <tr>
+                        <td><strong>@(pasajero?.NombreCompleto ?? "—")</strong></td>
+                        <td>@(pasajero?.DocumentoTexto ?? "—")</td>
+                        <td><span class="badge bg-danger fs-6">Asiento #@asig.numeroAsiento</span></td>
+                        <td><span class="badge bg-success">@asig.estado</span></td>
+                        <td class="text-end">@asig.ImporteTexto</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center">
+        <a asp-controller="Reserva" asp-action="Mis" class="btn btn-outline-secondary">Ir a mis reservas</a>
+        <div class="d-flex gap-2">
+            <a asp-controller="Asignacion" asp-action="CheckIn" asp-route-codigoReserva="@(reserva?.codigoReserva)" class="btn btn-success">Ir a check-in →</a>
+            <a asp-controller="Compra" asp-action="Comprobantes" asp-route-codigoReserva="@(reserva?.codigoReserva)" class="btn btn-vip">Ver comprobantes →</a>
+        </div>
+    </div>
+</div>

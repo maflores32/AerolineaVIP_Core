@@ -1,0 +1,99 @@
+@model AerolineaVIP_Core.Models.Reserva
+@using AerolineaVIP_Core.Models
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Pago simulado";
+    var vuelo = ViewData["Vuelo"] as Vuelo;
+    var asignaciones = ViewData["Asignaciones"] as List<Asignacion> ?? new();
+    var metodos = ViewData["Metodos"] as SelectList;
+    var marcas = ViewData["Marcas"] as SelectList;
+    var total = ViewData["Total"] is decimal d ? d : asignaciones.Sum(a => a.importeTramo);
+}
+
+@* PANTALLA 11: pago simulado *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 11</span>
+        <h2 class="mb-0">Pago simulado — Reserva @Model.CodigoTexto</h2>
+        <p class="text-muted mb-0">Entorno de demostración académica. No ingrese datos reales de tarjetas.</p>
+    </div>
+    <a asp-controller="Reserva" asp-action="Details" asp-route-id="@Model._id" class="btn btn-outline-secondary">← Volver a la reserva</a>
+</div>
+
+@if (TempData["ErrorPago"] != null)
+{
+    <div class="alert alert-danger"><strong>Atención:</strong> @TempData["ErrorPago"]</div>
+}
+
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card-aerolinea mb-3">
+            <h4>Resumen de la operación</h4>
+            <hr />
+            <dl class="row mb-0">
+                <dt class="col-sm-5">Código reserva:</dt>
+                <dd class="col-sm-7"><strong>@Model.CodigoTexto</strong></dd>
+
+                @if (vuelo != null)
+                {
+                    <dt class="col-sm-5">Vuelo:</dt>
+                    <dd class="col-sm-7"><strong>@vuelo.RutaTexto</strong></dd>
+
+                    <dt class="col-sm-5">Fecha / salida:</dt>
+                    <dd class="col-sm-7">@vuelo.FechaTexto @vuelo.HorarioTexto</dd>
+                }
+
+                <dt class="col-sm-5">Pasajeros:</dt>
+                <dd class="col-sm-7">@asignaciones.Count asiento(s)</dd>
+            </dl>
+            <hr />
+            <div class="d-flex justify-content-between fs-4">
+                <strong>Total a pagar:</strong>
+                <strong class="text-success">$ @total.ToString("N2")</strong>
+            </div>
+        </div>
+
+        <div class="card-aerolinea alert alert-warning mb-0">
+            <h6 class="fw-bold mb-1">Aviso académico (DP-06)</h6>
+            <p class="small mb-0">Pasarela de prueba que simula la autorización bancaria en el servidor. Solo se guardan la marca y los últimos 4 dígitos ficticios.</p>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card-aerolinea">
+            <h4 class="mb-3">Información de la tarjeta (simulación)</h4>
+            <hr />
+            <form method="post" asp-action="Procesar" id="formPago">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="reservaId" value="@Model._id" />
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Tipo de tarjeta *</label>
+                        <select name="metodoPagoCodigo" class="form-select" asp-items="metodos" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Marca de tarjeta *</label>
+                        <select name="marcaTarjetaCodigo" class="form-select" asp-items="marcas" required></select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Nombre del titular *</label>
+                        <input type="text" name="nombreTitular" class="form-control" required maxlength="80" value="CLIENTE VIP EJEMPLO" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Número de tarjeta ficticio *</label>
+                        <input type="text" name="numeroTarjeta" class="form-control" required maxlength="19" value="4532 0150 9982 1234" placeholder="4532 0000 0000 0000" />
+                        <small class="text-muted">Use cualquier número ficticio. Si termina en 0000, el banco simulado lo rechaza (para probar el flujo de rechazo).</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">CVV *</label>
+                        <input type="password" name="cvv" class="form-control" inputmode="numeric" autocomplete="off" maxlength="4" required />
+                    </div>
+                    <div class="col-12 mt-4 d-grid">
+                        <button type="submit" class="btn btn-vip btn-lg">Pagar $ @total.ToString("N2") →</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

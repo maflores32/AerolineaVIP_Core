@@ -58,8 +58,10 @@
                     <p class="text-muted small">Hay lugar para los @numPasajeros pasajero(s) solicitados.</p>
                     @if (User.Identity?.IsAuthenticated == true)
                     {
-                        @* La selección de asiento y la reserva (pantallas 8 a 10) se implementan en la siguiente etapa *@
-                        <div class="alert alert-info mb-0">La selección de asientos estará disponible en la siguiente etapa.</div>
+                        <div class="d-grid">
+                            <a class="btn btn-vip" asp-controller="Reserva" asp-action="Seleccionar"
+                               asp-route-vueloId="@Model._id" asp-route-pasajeros="@numPasajeros">Reservar estos asientos →</a>
+                        </div>
                     }
                     else
                     {

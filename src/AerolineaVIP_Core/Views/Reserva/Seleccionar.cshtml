@@ -1,0 +1,152 @@
+@model AerolineaVIP_Core.Models.Vuelo
+@{
+    ViewData["Title"] = "Selección de asientos";
+    int numPasajeros = ViewData["Pasajeros"] is int p ? p : 1;
+    int maxFila = Model.Asientos.Count == 0 ? 0 : Model.Asientos.Max(a => a.Fila);
+}
+
+@* PANTALLA 8: selección de asientos para la reserva *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 08</span>
+        <h2 class="mb-0">Selección de asientos — Vuelo @Model.RutaTexto</h2>
+        <p class="text-muted mb-0">@Model.OrigenTexto &rarr; @Model.DestinoTexto · @Model.FechaTexto (@Model.HorarioTexto)</p>
+    </div>
+    <a asp-controller="Vuelo" asp-action="Disponibilidad" asp-route-id="@Model._id" asp-route-pasajeros="@numPasajeros" class="btn btn-outline-secondary">← Volver al vuelo</a>
+</div>
+
+@if (TempData["ErrorAsientos"] != null)
+{
+    <div class="alert alert-danger"><strong>Atención:</strong> @TempData["ErrorAsientos"]</div>
+}
+
+<form method="post" asp-action="Pasajeros" id="formSeleccion">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="vueloId" value="@Model._id" />
+    <input type="hidden" name="pasajeros" value="@numPasajeros" />
+
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="card-aerolinea mb-3">
+                <h4>Instrucciones</h4>
+                <hr />
+                <p>Debe marcar exactamente <strong>@numPasajeros</strong> asiento(s) disponible(s) (en verde).</p>
+                <ul class="small text-muted">
+                    <li><strong>Verde:</strong> disponible para seleccionar.</li>
+                    <li><strong>Azul:</strong> es el que usted tiene marcado.</li>
+                    <li><strong>Rojo:</strong> ocupado por otra reserva o compra.</li>
+                </ul>
+                <hr />
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Pasajeros solicitados:</span>
+                    <strong>@numPasajeros</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Tarifa por asiento:</span>
+                    <strong>@Model.PrecioTexto</strong>
+                </div>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-vip btn-lg" id="btnContinuar" disabled>
+                        Continuar al registro de pasajeros →
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="text-center mb-3">Cabina @Model.AeronaveTexto (seleccionados: <span id="contador">0</span> de @numPasajeros)</h5>
+
+                    @if (!Model.Asientos.Any())
+                    {
+                        <div class="alert alert-warning text-center mb-0">Este vuelo todavía no tiene una aeronave asignada.</div>
+                    }
+                    else
+                    {
+                        <div class="cabin-box">
+                            <div class="cockpit-header">▲ CABINA DE MANDO ▲</div>
+
+                            @for (int fila = 1; fila <= maxFila; fila++)
+                            {
+                                var izquierdo = Model.Asientos.FirstOrDefault(a => a.Fila == fila && a.Lado == "I");
+                                var derecho = Model.Asientos.FirstOrDefault(a => a.Fila == fila && a.Lado == "D");
+                                if (izquierdo == null && derecho == null) { continue; }
+
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        @if (izquierdo != null)
+                                        {
+                                            <label class="seat-card @(izquierdo.Ocupado ? "seat-rojo" : "seat-verde seat-disponible")" id="lbl_@izquierdo.NumeroAsiento" title="@izquierdo.Ubicacion">
+                                                @if (!izquierdo.Ocupado)
+                                                {
+                                                    <input type="checkbox" class="form-check-input me-1 chk-asiento" name="asientos" value="@izquierdo.NumeroAsiento" />
+                                                }
+                                                <div>@izquierdo.Codigo</div>
+                                                <small>@izquierdo.EstadoTexto</small>
+                                            </label>
+                                        }
+                                        else
+                                        {
+                                            <div class="seat-vacio text-muted small"><em>Acceso / Galley</em></div>
+                                        }
+                                    </div>
+
+                                    <div class="aisle-label">Fila @fila</div>
+
+                                    <div>
+                                        @if (derecho != null)
+                                        {
+                                            <label class="seat-card @(derecho.Ocupado ? "seat-rojo" : "seat-verde seat-disponible")" id="lbl_@derecho.NumeroAsiento" title="@derecho.Ubicacion">
+                                                @if (!derecho.Ocupado)
+                                                {
+                                                    <input type="checkbox" class="form-check-input me-1 chk-asiento" name="asientos" value="@derecho.NumeroAsiento" />
+                                                }
+                                                <div>@derecho.Codigo</div>
+                                                <small>@derecho.EstadoTexto</small>
+                                            </label>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        $(function () {
+            var maxPasajeros = @numPasajeros;
+
+            function actualizarBoton() {
+                var cantidad = $('.chk-asiento:checked').length;
+                $('#contador').text(cantidad);
+                $('#btnContinuar').prop('disabled', cantidad !== maxPasajeros);
+            }
+
+            $('.chk-asiento').on('change', function () {
+                var seleccionados = $('.chk-asiento:checked');
+                if (seleccionados.length > maxPasajeros) {
+                    this.checked = false;
+                    alert('Solo puede seleccionar un máximo de ' + maxPasajeros + ' asiento(s).');
+                } else {
+                    $(this).closest('.seat-card').toggleClass('seat-seleccionado', this.checked);
+                }
+                actualizarBoton();
+            });
+
+            $('#formSeleccion').on('submit', function (e) {
+                if ($('.chk-asiento:checked').length !== maxPasajeros) {
+                    e.preventDefault();
+                    alert('Debe seleccionar exactamente ' + maxPasajeros + ' asiento(s) para continuar.');
+                }
+            });
+
+            actualizarBoton();
+        });
+    </script>
+}
