@@ -43,34 +43,34 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-lg navbar-toggleable-lg navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">Aerolínea VIP</a>
+        <nav class="navbar navbar-expand-lg navbar-dark vip-navbar mb-3">
+            <div class="container">
+                <a class="navbar-brand vip-marca" asp-area="" asp-controller="Home" asp-action="Index">AEROLÍNEA <span>VIP</span></a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Mostrar u ocultar la navegación">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
-                        @* Área pública: inicio, búsqueda de vuelos y consulta de itinerarios (MOD-02) *@
+                        @* Área pública: inicio, búsqueda de vuelos y horario de vuelos (MOD-02) *@
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Vuelo" asp-action="Buscar">Buscar vuelos</a>
+                            <a class="nav-link" asp-area="" asp-controller="Vuelo" asp-action="Buscar">Buscar vuelos</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Vuelo" asp-action="Index">Programación</a>
+                            <a class="nav-link" asp-area="" asp-controller="Vuelo" asp-action="Index">Horario de vuelos</a>
                         </li>
 
                         @if (!autenticado)
                         {
                             @* Visitante sin sesión: enlaces informativos adicionales *@
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="About">Acerca de</a>
+                                <a class="nav-link" asp-area="" asp-controller="Home" asp-action="About">Acerca de</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Contact">Contacto</a>
+                                <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Contact">Contacto</a>
                             </li>
                         }
 
@@ -78,7 +78,7 @@
                         {
                             @* Flujo de pasajero: reservas, check-in y comprobantes (pantallas 13, 15 y 16) *@
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" id="menuViajes" role="button" data-bs-toggle="dropdown" aria-expanded="false">Mis viajes</a>
+                                <a class="nav-link dropdown-toggle" href="#" id="menuViajes" role="button" data-bs-toggle="dropdown" aria-expanded="false">Mis viajes</a>
                                 <ul class="dropdown-menu" aria-labelledby="menuViajes">
                                     @if (verReservas)
                                     {
@@ -100,7 +100,7 @@
                         {
                             @* Área operativa: solo los módulos con permiso "Ver" *@
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" id="menuOperacion" role="button" data-bs-toggle="dropdown" aria-expanded="false">Operación</a>
+                                <a class="nav-link dropdown-toggle" href="#" id="menuOperacion" role="button" data-bs-toggle="dropdown" aria-expanded="false">Operación</a>
                                 <ul class="dropdown-menu" aria-labelledby="menuOperacion">
                                     @if (verAeropuertos)
                                     {
@@ -126,35 +126,37 @@
                             </li>
                         }
 
-                        @if (mostrarAdministracion)
+                        @if (mostrarAdministracion || mostrarSeguridad)
                         {
-                            @* MOD-12: panel del administrador y reportes *@
+                            @* MOD-11 y MOD-12 reagrupados en un solo menú (ver comentario arriba) *@
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" id="menuAdministracion" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administración</a>
+                                <a class="nav-link dropdown-toggle" href="#" id="menuAdministracion" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administración</a>
                                 <ul class="dropdown-menu" aria-labelledby="menuAdministracion">
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Index">Panel del administrador</a></li>
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Reportes">Reportes</a></li>
-                                </ul>
-                            </li>
-                        }
-
-                        @if (mostrarSeguridad)
-                        {
-                            @* MOD-11: Seguridad. Roles: superusuario o administrador; Permisos: solo superusuario *@
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" id="menuSeguridad" role="button" data-bs-toggle="dropdown" aria-expanded="false">Seguridad</a>
-                                <ul class="dropdown-menu" aria-labelledby="menuSeguridad">
-                                    @if (verUsuarios)
+                                    @if (mostrarAdministracion)
                                     {
-                                        <li><a class="dropdown-item" asp-area="" asp-controller="Usuarios" asp-action="Index">Usuarios</a></li>
+                                        <li><h6 class="dropdown-header">Panel y reportes</h6></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Index">Panel del administrador</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Reportes">Reportes</a></li>
                                     }
-                                    @if (verRoles)
+                                    @if (mostrarAdministracion && mostrarSeguridad)
                                     {
-                                        <li><a class="dropdown-item" asp-area="" asp-controller="Roles" asp-action="Index">Roles</a></li>
+                                        <li><hr class="dropdown-divider" /></li>
                                     }
-                                    @if (verPermisos)
+                                    @if (mostrarSeguridad)
                                     {
-                                        <li><a class="dropdown-item" asp-area="" asp-controller="Permisos" asp-action="Listar">Permisos</a></li>
+                                        <li><h6 class="dropdown-header">Seguridad</h6></li>
+                                        @if (verUsuarios)
+                                        {
+                                            <li><a class="dropdown-item" asp-area="" asp-controller="Usuarios" asp-action="Index">Usuarios</a></li>
+                                        }
+                                        @if (verRoles)
+                                        {
+                                            <li><a class="dropdown-item" asp-area="" asp-controller="Roles" asp-action="Index">Roles</a></li>
+                                        }
+                                        @if (verPermisos)
+                                        {
+                                            <li><a class="dropdown-item" asp-area="" asp-controller="Permisos" asp-action="Listar">Permisos</a></li>
+                                        }
                                     }
                                 </ul>
                             </li>
@@ -178,9 +180,9 @@
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Aerolínea VIP - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
+    <footer class="vip-footer">
+        <div class="container d-flex flex-wrap justify-content-center align-items-center gap-2">
+            <p>&copy; 2026 Aerolínea VIP — Sistema académico de compra y reserva de pasajes.</p>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

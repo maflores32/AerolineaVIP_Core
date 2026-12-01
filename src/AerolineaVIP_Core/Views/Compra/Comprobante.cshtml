@@ -45,9 +45,33 @@
                 <dt class="col-sm-5">Fecha de compra:</dt>
                 <dd class="col-sm-7">@Model.FechaTexto</dd>
 
-                <dt class="col-sm-5">Total:</dt>
+                @if (comprobante?.tipo != "NOTA_CREDITO")
+                {
+                    <dt class="col-sm-5">Subtotal:</dt>
+                    <dd class="col-sm-7">@Model.SubtotalTexto</dd>
+
+                    <dt class="col-sm-5">IVA (15%):</dt>
+                    <dd class="col-sm-7">@Model.IvaTexto</dd>
+                }
+
+                <dt class="col-sm-5">@(comprobante?.tipo == "NOTA_CREDITO" ? "Compra original:" : "Total:")</dt>
                 <dd class="col-sm-7 text-success"><strong>@Model.ImporteTexto</strong></dd>
+
+                @if (comprobante?.tipo == "NOTA_CREDITO" && comprobante.montoCredito != null)
+                {
+                    <dt class="col-sm-5">Monto a favor:</dt>
+                    <dd class="col-sm-7 text-warning-emphasis"><strong>$ @comprobante.montoCredito.Value.ToString("N2")</strong></dd>
+                }
             </dl>
+
+            @if (comprobante?.tipo == "NOTA_CREDITO")
+            {
+                <div class="alert alert-warning mt-3 mb-0 small">
+                    Nota de Crédito Académica por cancelación de reserva (DP-08). Si el monto a favor es
+                    menor al de la compra original, se aplicó la penalización del 20% por cancelar con
+                    menos de 48 horas de anticipación a la salida del vuelo.
+                </div>
+            }
         </div>
         @if (pago != null)
         {

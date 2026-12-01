@@ -51,9 +51,21 @@ namespace AerolineaVIP_Core.Models
 
         // ---------- LÓGICA DE NEGOCIO: CHECK-IN (pantalla 15) ----------
 
-        // El check-in se abre mientras el vuelo siga vigente (no completado ni cancelado)
-        public static bool VentanaCheckInAbierta(Vuelo vuelo) =>
-            Vuelo.EstadosVendibles.Contains(vuelo.estado) && vuelo.fechaOperacion.Date >= Vuelo.HoyUtc().Date;
+        // DP-12: antes esta ventana solo comparaba fechas (abierta todo el día del vuelo, incluso
+        // después de la hora de salida). Ahora se calcula la hora exacta de salida del vuelo y se exige
+        // la política original: el check-in abre 24 horas antes de esa hora y cierra 60 minutos antes.
+        public static bool VentanaCheckInAbierta(Vuelo vuelo)
+        {
+            if (!Vuelo.EstadosVendibles.Contains(vuelo.estado)) return false;
+
+            var horaSalida = TimeSpan.Parse(vuelo.frecuencia.horaSalida, CultureInfo.InvariantCulture);
+            var salidaProgramada = vuelo.fechaOperacion.Date + horaSalida;
+            var abre = salidaProgramada.AddHours(-24);
+            var cierra = salidaProgramada.AddMinutes(-60);
+            var ahora = DateTime.UtcNow;
+
+            return ahora >= abre && ahora <= cierra;
+        }
 
         // Registra el check-in de una asignación. Solo procede sobre asientos CONFIRMADOS
         // (es decir, con la compra ya pagada) que todavía no tengan check-in completado.

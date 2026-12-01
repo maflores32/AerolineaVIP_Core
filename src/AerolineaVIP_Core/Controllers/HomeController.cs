@@ -76,11 +76,6 @@ namespace AerolineaVIP_Core.Controllers
             }
         }
 
-        public IActionResult Privacy()
-        {
-            return View();
-        }
-
         //******************** Acciones públicas para el NavBar sin autenticación ********************
         public IActionResult About()
         {

@@ -2,6 +2,10 @@
 @using AerolineaVIP_Core.Roles
 @inject SignInManager<IdentityUser> SignInManager
 
+@* REESTRUCTURADO (navbar, pedido del usuario): quitamos "text-dark" en los enlaces porque ahora la
+   barra usa fondo oscuro (.vip-navbar); con "text-dark" el texto quedaba casi invisible. "Registrarse"
+   usa la clase .vip-nav-registro (acento dorado) ya definida en aerolinea.css, para distinguirlo como
+   la acción principal de un visitante nuevo. *@
 <ul class="navbar-nav">
 @if (SignInManager.IsSignedIn(User))
 {
@@ -9,7 +13,7 @@
     var rolesUsuario = NombresRol.Todos.Where(r => User.IsInRole(r)).Select(NombresRol.Descripcion).ToList();
 
     <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Mi cuenta">
+        <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/Index" title="Mi cuenta">
             Hola, @User.Identity?.Name
             @if (rolesUsuario.Any())
             {
@@ -19,17 +23,17 @@
     </li>
     <li class="nav-item">
         <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-            <button type="submit" class="nav-link btn btn-link text-dark">Cerrar sesión</button>
+            <button type="submit" class="nav-link btn btn-link text-white">Cerrar sesión</button>
         </form>
     </li>
 }
 else
 {
     <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">Registrarse</a>
+        <a class="nav-link vip-nav-registro" asp-area="Identity" asp-page="/Account/Register">Registrarse</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Iniciar sesión</a>
+        <a class="nav-link" asp-area="Identity" asp-page="/Account/Login">Iniciar sesión</a>
     </li>
 }
 </ul>

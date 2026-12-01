@@ -240,6 +240,17 @@ namespace AerolineaVIP_Core.Models
                 Builders<Asignacion>.Filter.In(a => a._id, idsAsignaciones),
                 Builders<Asignacion>.Update.Set(a => a.estado, Asignacion.EstadoCancelada));
 
+            // DP-08: si la reserva ya tenía una compra PAGADA, se anula y se emite la nota de crédito
+            // académica correspondiente (100% o 80% según falten 48 horas o más para el vuelo). Antes
+            // CancelarAsync solo cambiaba estados y no reembolsaba nada.
+            var vuelo = asignaciones.Count > 0
+                ? await db.Vuelos.Find(v => v._id == asignaciones[0].vueloId).FirstOrDefaultAsync()
+                : null;
+            if (vuelo != null)
+            {
+                await Compra.CancelarPorReservaAsync(db, reserva._id, vuelo);
+            }
+
             return errores;
         }
     }

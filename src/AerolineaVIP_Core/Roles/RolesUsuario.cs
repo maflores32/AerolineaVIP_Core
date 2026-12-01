@@ -32,14 +32,27 @@ namespace AerolineaVIP_Core.Roles
                     }
                 }
 
-                // 2. Permisos predeterminados por rol (se siembran una sola vez; luego los edita el superusuario)
+                // 2. Permisos predeterminados por rol. Se siembran la primera vez, y se vuelven a
+                //    sembrar automáticamente si PermisosPredeterminados.VersionSiembra cambió (así una
+                //    corrección de la matriz, como la de DP-13 sobre el rol Pasajero, llega también a
+                //    una base de datos que ya tenía los permisos viejos, sin pasos manuales). Si el
+                //    superusuario ya personalizó los permisos de un rol para esa misma versión, esta
+                //    comprobación no los toca.
                 foreach (var rolNombre in NombresRol.Todos.Where(r => r != NombresRol.SuperUsuario))
                 {
                     var rol = await roleManager.FindByNameAsync(rolNombre);
                     if (rol == null) continue;
 
                     var claims = await roleManager.GetClaimsAsync(rol);
-                    if (claims.Any(c => c.Type == PermisosPredeterminados.MarcaSiembra)) continue;
+                    var marca = claims.FirstOrDefault(c => c.Type == PermisosPredeterminados.MarcaSiembra);
+                    if (marca != null && marca.Value == PermisosPredeterminados.VersionSiembra) continue;
+
+                    // Versión distinta (o nunca sembrado): se limpian los permisos y la marca anteriores
+                    // y se vuelve a sembrar la matriz vigente desde cero.
+                    foreach (var claimAnterior in claims.Where(c => c.Type == "Permission" || c.Type == PermisosPredeterminados.MarcaSiembra))
+                    {
+                        await roleManager.RemoveClaimAsync(rol, claimAnterior);
+                    }
 
                     foreach (var permiso in PermisosPredeterminados.Para(rolNombre).Distinct())
                     {
@@ -49,16 +62,13 @@ namespace AerolineaVIP_Core.Roles
                 }
 
                 // 3. Usuarios iniciales (semilla) de los cuatro roles, creados por código.
-                //    Los dos pasajeros usan el mismo Id que ya traen las reservas semilla del script
-                //    02 de Mongo (RV00000001/06/11 y RV00000002/07/12), para poder iniciar sesión y
-                //    probar "Mis reservas", pago y check-in con datos ya cargados.
                 var users = new[]
                 {
                     new { Id = (string?)null, Username = "Counter", Email = "counter@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.Counter } },
                     new { Id = (string?)null, Username = "Administrador", Email = "admin@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.Administrador } },
                     new { Id = (string?)null, Username = "SuperUsuario", Email = "superusuario@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.SuperUsuario } },
-                    new { Id = (string?)"7c1e4a20-0001-4b6e-9a01-000000000001", Username = "Pasajero1", Email = "pasajero1@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.Pasajero } },
-                    new { Id = (string?)"7c1e4a20-0002-4b6e-9a01-000000000002", Username = "Pasajero2", Email = "pasajero2@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.Pasajero } }
+                    new { Id = (string?)null, Username = "Pasajero1", Email = "pasajero1@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.Pasajero } },
+                    new { Id = (string?)null, Username = "Pasajero2", Email = "pasajero2@aerolineavip.com", Password = "123", Roles = new[] { NombresRol.Pasajero } }
                 };
 
                 foreach (var userInfo in users)

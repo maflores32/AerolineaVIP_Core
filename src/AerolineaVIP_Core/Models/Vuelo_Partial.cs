@@ -346,11 +346,15 @@ namespace AerolineaVIP_Core.Models
 
                     if (form.estado != "CANCELADO")
                     {
-                        var cruce = await BuscarCruceAsync(db, aeronaveElegida, frecuencia, fecha, original);
+                        // DP-03: antes solo se rechazaba el solape exacto de horario; ahora además se exige
+                        // el margen mínimo de preparación en tierra entre dos vuelos de la misma aeronave.
+                        var margen = MargenMinimoPreparacion(ruta.origen.codigoIATA, ruta.destino.codigoIATA);
+                        var cruce = await BuscarCruceAsync(db, aeronaveElegida, frecuencia, fecha, original, margen);
                         if (cruce != null)
                         {
                             errores.Add(new ValidationResult(
-                                $"La aeronave {aeronaveElegida.matricula} ya tiene el vuelo {cruce.RutaTexto} de {cruce.HorarioTexto} ese día.",
+                                $"La aeronave {aeronaveElegida.matricula} ya tiene el vuelo {cruce.RutaTexto} de {cruce.HorarioTexto} ese día " +
+                                $"y no queda el margen mínimo de {margen.TotalMinutes:0} minutos en tierra entre un vuelo y el siguiente.",
                                 new[] { nameof(aeronaveId) }));
                         }
                     }
@@ -410,10 +414,19 @@ namespace AerolineaVIP_Core.Models
             return (vuelo, errores);
         }
 
-        // Otro vuelo de la misma aeronave, el mismo día, con horario solapado.
+        // DP-03: tiempo mínimo de preparación en tierra entre dos vuelos de la misma aeronave.
+        // 45 minutos en aeropuertos continentales; 60 minutos si el tramo toca Galápagos (GPS/DP-01),
+        // por el reabastecimiento de combustible y el catering VIP adicional de ese destino insular.
+        private static TimeSpan MargenMinimoPreparacion(string origenIATA, string destinoIATA) =>
+            origenIATA == "GPS" || destinoIATA == "GPS"
+                ? TimeSpan.FromMinutes(60)
+                : TimeSpan.FromMinutes(45);
+
+        // Otro vuelo de la misma aeronave, el mismo día, cuyo horario se solapa con el nuevo o no deja
+        // el margen mínimo de preparación en tierra (DP-03) antes o después de él.
         // Gracias al embebido, el horario de cada vuelo ya viene en su documento.
         private static async Task<Vuelo?> BuscarCruceAsync(
-            AerolineaMongoContext db, Aeronave aeronaveElegida, FrecuenciaRuta frecuencia, DateTime fecha, Vuelo? original)
+            AerolineaMongoContext db, Aeronave aeronaveElegida, FrecuenciaRuta frecuencia, DateTime fecha, Vuelo? original, TimeSpan margen)
         {
             var filtro = Builders<Vuelo>.Filter.Eq(v => v.aeronave!.aeronaveId, aeronaveElegida._id)
                        & Builders<Vuelo>.Filter.Eq(v => v.fechaOperacion, fecha)
@@ -428,8 +441,16 @@ namespace AerolineaVIP_Core.Models
             var llegada = TimeSpan.Parse(frecuencia.horaLlegada, CultureInfo.InvariantCulture);
 
             return mismoDia.FirstOrDefault(o =>
-                salida < TimeSpan.Parse(o.frecuencia.horaLlegada, CultureInfo.InvariantCulture) &&
-                TimeSpan.Parse(o.frecuencia.horaSalida, CultureInfo.InvariantCulture) < llegada);
+            {
+                var otraSalida = TimeSpan.Parse(o.frecuencia.horaSalida, CultureInfo.InvariantCulture);
+                var otraLlegada = TimeSpan.Parse(o.frecuencia.horaLlegada, CultureInfo.InvariantCulture);
+                var margenOtro = MargenMinimoPreparacion(o.ruta.origen.codigoIATA, o.ruta.destino.codigoIATA);
+                var margenRequerido = margen > margenOtro ? margen : margenOtro;
+
+                // El nuevo vuelo debe salir después de (llegada del otro + margen), o llegar antes de
+                // (salida del otro - margen); si ninguna de las dos se cumple, no hay tiempo suficiente.
+                return !(salida >= otraLlegada + margenRequerido || llegada + margenRequerido <= otraSalida);
+            });
         }
 
         // Mongo no tiene claves foráneas: las referencias se revisan a mano antes de eliminar

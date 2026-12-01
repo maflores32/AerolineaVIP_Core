@@ -47,5 +47,10 @@ namespace AerolineaVIP_Core.Models
         public string numero { get; set; } = default!;
         public DateTime fechaEmision { get; set; }
         public string estado { get; set; } = default!;
+
+        // DP-08: monto acreditado cuando tipo = NOTA_CREDITO (100% o 80% del importe de la compra,
+        // según la antelación con la que se canceló). Campo nuevo y opcional: no estaba en los
+        // comprobantes de CONFIRMACION/FACTURA y no modifica esos documentos ya existentes.
+        public decimal? montoCredito { get; set; }
     }
 }
