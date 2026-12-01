@@ -1,11 +1,10 @@
 @using Microsoft.AspNetCore.Identity
 @using AerolineaVIP_Core.Roles
 @inject SignInManager<IdentityUser> SignInManager
+@inject UserManager<IdentityUser> UserManager
+@inject IServiceProvider ServiceProvider
+@inject IHttpContextAccessor HttpContextAccessor
 
-@* REESTRUCTURADO (navbar, pedido del usuario): quitamos "text-dark" en los enlaces porque ahora la
-   barra usa fondo oscuro (.vip-navbar); con "text-dark" el texto quedaba casi invisible. "Registrarse"
-   usa la clase .vip-nav-registro (acento dorado) ya definida en aerolinea.css, para distinguirlo como
-   la acción principal de un visitante nuevo. *@
 <ul class="navbar-nav">
 @if (SignInManager.IsSignedIn(User))
 {

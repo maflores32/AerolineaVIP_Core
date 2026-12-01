@@ -1,24 +1,25 @@
 ﻿@page
 @model ResetAuthenticatorModel
 @{
-    ViewData["Title"] = "Reset authenticator key";
+    ViewData["Title"] = "Restablecer clave del autenticador";
     ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
 }
 
+@* REESTRUCTURADO (Restablecer autenticador, pedido del usuario): texto traducido al español. *@
 <partial name="_StatusMessage" for="StatusMessage" />
 <h3>@ViewData["Title"]</h3>
 <div class="alert alert-warning" role="alert">
     <p>
         <span class="glyphicon glyphicon-warning-sign"></span>
-        <strong>If you reset your authenticator key your authenticator app will not work until you reconfigure it.</strong>
+        <strong>Si restablece su clave del autenticador, su aplicación autenticadora dejará de funcionar hasta que la vuelva a configurar.</strong>
     </p>
     <p>
-        This process disables 2FA until you verify your authenticator app.
-        If you do not complete your authenticator app configuration you may lose access to your account.
+        Este proceso deshabilita la autenticación en dos pasos hasta que verifique su aplicación autenticadora.
+        Si no completa de nuevo la configuración, podría perder el acceso a su cuenta.
     </p>
 </div>
 <div>
     <form id="reset-authenticator-form" method="post">
-        <button id="reset-authenticator-button" class="btn btn-danger" type="submit">Reset authenticator key</button>
+        <button id="reset-authenticator-button" class="btn btn-danger" type="submit">Restablecer clave del autenticador</button>
     </form>
 </div>

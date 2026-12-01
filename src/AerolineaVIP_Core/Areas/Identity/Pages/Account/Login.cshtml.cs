@@ -134,7 +134,7 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
                 //}
                 //else
                 //{
-                //    ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+                //    ModelState.AddModelError(string.Empty, "Intento de inicio de sesión no válido.");
                 //    return Page();
                 //}
                 var user = await _signInManager.UserManager.FindByNameAsync(Input.UserName);
@@ -163,12 +163,12 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
                     }
                     else
                     {
-                        ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+                        ModelState.AddModelError(string.Empty, "Intento de inicio de sesión no válido.");
                         return Page();
                     }
                 }
 
-                ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+                ModelState.AddModelError(string.Empty, "Intento de inicio de sesión no válido.");
             }
 
             // If we got this far, something failed, redisplay form

@@ -1,4 +1,8 @@
-﻿@{
+﻿@*
+    REESTRUCTURADO (encabezado "Mi cuenta", pedido del usuario): "Manage your account" / "Change your
+    account settings" venían en inglés del scaffolding de Identity; se tradujeron al español.
+*@
+@{
     if (ViewData.TryGetValue("ParentLayout", out var parentLayout) && parentLayout !=  null)
     {
         Layout = parentLayout.ToString();
@@ -9,10 +13,10 @@
     }
 }
 
-<h1>Manage your account</h1>
+<h1>Mi cuenta</h1>
 
 <div>
-    <h2>Change your account settings</h2>
+    <h2>Configuración de la cuenta</h2>
     <hr />
     <div class="row">
         <div class="col-md-3">

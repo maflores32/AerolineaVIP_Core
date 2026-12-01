@@ -64,7 +64,7 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
             var user = await _userManager.FindByEmailAsync(Input.Email);
             if (user == null)
             {
-                ModelState.AddModelError(string.Empty, "Verification email sent. Please check your email.");
+                ModelState.AddModelError(string.Empty, "Se reenvió el correo de confirmación. Revise su bandeja de entrada.");
                 return Page();
             }
 
@@ -79,15 +79,15 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
             var storedEmail = await _userManager.GetEmailAsync(user);
             if (string.IsNullOrEmpty(storedEmail))
             {
-                throw new InvalidOperationException("Users must have an email.");
+                throw new InvalidOperationException("Los usuarios deben tener un correo electrónico.");
             }
 
             await _emailSender.SendEmailAsync(
                 storedEmail,
-                "Confirm your email",
+                "Confirme su correo electrónico",
                 $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
 
-            ModelState.AddModelError(string.Empty, "Verification email sent. Please check your email.");
+            ModelState.AddModelError(string.Empty, "Se reenvió el correo de confirmación. Revise su bandeja de entrada.");
             return Page();
         }
     }

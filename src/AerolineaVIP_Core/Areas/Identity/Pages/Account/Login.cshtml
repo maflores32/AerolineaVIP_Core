@@ -5,7 +5,19 @@
     ViewData["Title"] = "Iniciar sesión";
 }
 
-<div class="row justify-content-center">
+@*
+    REESTRUCTURADO (Login, pedido del usuario): la plantilla venía del scaffolding de Identity en
+    inglés ("Iniciar sesión", "Use una cuenta local para iniciar sesión.", "Use otro servicio para iniciar sesión.") y con los
+    botones azules por defecto de Bootstrap, sin relación con la paleta del sistema. Se tradujo todo
+    el texto visible al español y se aplicó la tarjeta (.card-aerolinea) y el botón (.btn-vip) que ya
+    usa el resto de las pantallas.
+    CORRECCIÓN (ronda siguiente): el bloque de "otro servicio" se había quitado por error pensando que
+    no había proveedores externos configurados; en realidad Program.cs sí registra Microsoft como
+    proveedor externo (AddMicrosoftAccount), con el ClientId/ClientSecret leídos de la configuración
+    (secretos de usuario), así que Model.ExternalLogins sí puede traer entradas. Se restituye el botón,
+    ahora en español y mostrándose solo cuando el proveedor esté realmente configurado.
+*@
+<div class="row justify-content-center g-4">
     <div class="col-md-6 col-lg-5">
         <div class="card-aerolinea">
             <h1 class="h3 mb-1">Iniciar sesión</h1>
@@ -47,6 +59,26 @@
             </form>
         </div>
     </div>
+
+    @if ((Model.ExternalLogins?.Count ?? 0) > 0)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="card-aerolinea h-100 d-flex flex-column justify-content-center">
+                <h2 class="h5 mb-3">Iniciar sesión con otro servicio</h2>
+                <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                    <div class="d-grid gap-2">
+                        @foreach (var provider in Model.ExternalLogins!)
+                        {
+                            <button type="submit" class="btn btn-outline-secondary" name="provider" value="@provider.Name"
+                                    title="Iniciar sesión con su cuenta de @provider.DisplayName">
+                                Iniciar sesión con @provider.DisplayName
+                            </button>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
 </div>
 
 @section Scripts {
