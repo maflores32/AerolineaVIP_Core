@@ -73,12 +73,12 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
                 var storedEmail = await _userManager.GetEmailAsync(user);
                 if (string.IsNullOrEmpty(storedEmail))
                 {
-                    throw new InvalidOperationException("Users must have an email.");
+                    throw new InvalidOperationException("Los usuarios deben tener un correo electrónico.");
                 }
 
                 await _emailSender.SendEmailAsync(
                     storedEmail,
-                    "Reset Password",
+                    "Restablecer contraseña",
                     $"Please reset your password by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
 
                 return RedirectToPage("./ForgotPasswordConfirmation");

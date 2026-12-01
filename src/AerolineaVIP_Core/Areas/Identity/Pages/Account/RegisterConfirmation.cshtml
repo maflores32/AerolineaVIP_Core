@@ -1,22 +1,23 @@
 ﻿@page
 @model RegisterConfirmationModel
 @{
-    ViewData["Title"] = "Register confirmation";
+    ViewData["Title"] = "Confirmación de registro";
 }
 
+@* REESTRUCTURADO (pedido del usuario): texto traducido al español. *@
 <h1>@ViewData["Title"]</h1>
 @{
     if (@Model.DisplayConfirmAccountLink)
     {
 <p>
-    This app does not currently have a real email sender registered, see <a href="https://aka.ms/aspaccountconf">these docs</a> for how to configure a real email sender.
-    Normally this would be emailed: <a id="confirm-link" href="@Model.EmailConfirmationUrl">Click here to confirm your account</a>
+    Esta aplicación no tiene configurado un servicio real de envío de correo; vea <a href="https://aka.ms/aspaccountconf">esta documentación</a> para configurar uno.
+    Normalmente esto se enviaría por correo: <a id="confirm-link" href="@Model.EmailConfirmationUrl">Haga clic aquí para confirmar su cuenta</a>
 </p>
     }
     else
     {
 <p>
-        Please check your email to confirm your account.
+        Revise su correo electrónico para confirmar su cuenta.
 </p>
     }
 }

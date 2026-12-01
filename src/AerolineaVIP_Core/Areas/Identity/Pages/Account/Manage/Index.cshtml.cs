@@ -29,6 +29,9 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account.Manage
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
+        // REESTRUCTURADO (pedido del usuario): se agrega [Display(Name = "Usuario")] para que la
+        // etiqueta del campo ya no se vea en inglés ("Username") en la pantalla de Perfil.
+        [Display(Name = "Usuario")]
         public string Username { get; set; }
 
         /// <summary>
@@ -56,7 +59,7 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account.Manage
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
             [Phone]
-            [Display(Name = "Phone number")]
+            [Display(Name = "Número de teléfono")]
             public string PhoneNumber { get; set; }
         }
 
@@ -105,13 +108,13 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account.Manage
                 var setPhoneResult = await _userManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
                 if (!setPhoneResult.Succeeded)
                 {
-                    StatusMessage = "Unexpected error when trying to set phone number.";
+                    StatusMessage = "Ocurrió un error inesperado al actualizar el número de teléfono.";
                     return RedirectToPage();
                 }
             }
 
             await _signInManager.RefreshSignInAsync(user);
-            StatusMessage = "Your profile has been updated";
+            StatusMessage = "Su perfil se actualizó correctamente.";
             return RedirectToPage();
         }
     }

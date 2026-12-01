@@ -1,7 +1,8 @@
 ﻿@page
 @model Disable2faModel
+@* REESTRUCTURADO (Deshabilitar 2FA, pedido del usuario): texto traducido al español. *@
 @{
-    ViewData["Title"] = "Disable two-factor authentication (2FA)";
+    ViewData["Title"] = "Deshabilitar autenticación en dos pasos (2FA)";
     ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
 }
 
@@ -10,16 +11,16 @@
 
 <div class="alert alert-warning" role="alert">
     <p>
-        <strong>This action only disables 2FA.</strong>
+        <strong>Esta acción solo deshabilita la autenticación en dos pasos.</strong>
     </p>
     <p>
-        Disabling 2FA does not change the keys used in authenticator apps. If you wish to change the key
-        used in an authenticator app you should <a asp-page="./ResetAuthenticator">reset your authenticator keys.</a>
+        Deshabilitar 2FA no cambia las claves usadas en las aplicaciones autenticadoras. Si desea cambiar la clave
+        usada en una aplicación autenticadora, debería <a asp-page="./ResetAuthenticator">restablecer sus claves de autenticación.</a>
     </p>
 </div>
 
 <div>
     <form method="post">
-        <button class="btn btn-danger" type="submit">Disable 2FA</button>
+        <button class="btn btn-danger" type="submit">Deshabilitar 2FA</button>
     </form>
 </div>

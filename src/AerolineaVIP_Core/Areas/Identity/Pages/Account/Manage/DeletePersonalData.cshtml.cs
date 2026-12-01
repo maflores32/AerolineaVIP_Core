@@ -81,7 +81,7 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account.Manage
             {
                 if (!await _userManager.CheckPasswordAsync(user, Input.Password))
                 {
-                    ModelState.AddModelError(string.Empty, "Incorrect password.");
+                    ModelState.AddModelError(string.Empty, "Contraseña incorrecta.");
                     return Page();
                 }
             }
@@ -90,7 +90,7 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account.Manage
             var userId = await _userManager.GetUserIdAsync(user);
             if (!result.Succeeded)
             {
-                throw new InvalidOperationException($"Unexpected error occurred deleting user.");
+                throw new InvalidOperationException($"Ocurrió un error inesperado al eliminar el usuario.");
             }
 
             await _signInManager.SignOutAsync();
