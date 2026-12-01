@@ -15,6 +15,7 @@ namespace AerolineaVIP_Core.Data
         public IMongoCollection<Itinerario> Itinerarios { get; }
         public IMongoCollection<Reserva> Reservas { get; }
         public IMongoCollection<Compra> Compras { get; }
+        public IMongoCollection<DatosEmisor> DatosEmisores { get; }
 
         public AerolineaMongoContext(IMongoDatabase database)
         {
@@ -28,6 +29,7 @@ namespace AerolineaVIP_Core.Data
             Itinerarios = database.GetCollection<Itinerario>("itinerarios");
             Reservas = database.GetCollection<Reserva>("reservas");
             Compras = database.GetCollection<Compra>("compras");
+            DatosEmisores = database.GetCollection<DatosEmisor>("datosEmisor");
         }
 
         // Mongo no tiene autoincremento: el siguiente idSql es el mayor existente + 1.

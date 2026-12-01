@@ -1,0 +1,78 @@
+@model AerolineaVIP_Core.Models.Compra
+@using AerolineaVIP_Core.Models
+@{
+    ViewData["Title"] = "Comprobante";
+    var reserva = ViewData["Reserva"] as Reserva;
+    var comprobante = ViewData["Comprobante"] as ComprobanteCompra;
+    var pago = ViewData["Pago"] as PagoCompra;
+    var emisor = ViewData["Emisor"] as DatosEmisor;
+}
+
+@* PANTALLA 16: impresión de un comprobante puntual *@
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 16</span>
+        <h2 class="mb-0">Comprobante @(comprobante?.numero)</h2>
+    </div>
+    <div class="d-flex gap-2">
+        <button onclick="window.print();" class="btn btn-outline-dark">Imprimir</button>
+        <a asp-action="Comprobantes" class="btn btn-outline-secondary">← Volver</a>
+    </div>
+</div>
+
+<div class="card-aerolinea">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h4 class="mb-1">@(emisor?.nombreComercial ?? "Aerolínea VIP")</h4>
+            <p class="small text-muted mb-0">@(emisor?.identificacion)</p>
+            <p class="small text-muted mb-0">@(emisor?.direccion)</p>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-dark fs-6">@(comprobante?.tipo)</span>
+            <h5 class="mt-1">@(comprobante?.numero)</h5>
+            <p class="small text-muted mb-0">Emitido: @(comprobante?.fechaEmision.ToString("dd/MM/yyyy HH:mm"))</p>
+        </div>
+    </div>
+    <hr />
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <h5>Datos de la reserva</h5>
+            <dl class="row mb-0">
+                <dt class="col-sm-5">Código:</dt>
+                <dd class="col-sm-7"><strong>@(reserva?.CodigoTexto)</strong></dd>
+
+                <dt class="col-sm-5">Fecha de compra:</dt>
+                <dd class="col-sm-7">@Model.FechaTexto</dd>
+
+                <dt class="col-sm-5">Total:</dt>
+                <dd class="col-sm-7 text-success"><strong>@Model.ImporteTexto</strong></dd>
+            </dl>
+        </div>
+        @if (pago != null)
+        {
+            <div class="col-md-6">
+                <h5>Pago</h5>
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Operación:</dt>
+                    <dd class="col-sm-7">@pago.codigoOperacion</dd>
+
+                    <dt class="col-sm-5">Tarjeta:</dt>
+                    <dd class="col-sm-7">@pago.marcaTarjeta **** @pago.ultimosCuatroDigitos</dd>
+
+                    <dt class="col-sm-5">Titular:</dt>
+                    <dd class="col-sm-7">@pago.nombreTitular</dd>
+                </dl>
+            </div>
+        }
+    </div>
+
+    <hr />
+    <p class="small text-muted mb-0">@(emisor?.leyendaComprobante ?? "Comprobante académico de una operación simulada. No constituye factura tributaria ni documento autorizado.")</p>
+</div>
+
+<style>
+    @@media print {
+        .no-print { display: none !important; }
+    }
+</style>

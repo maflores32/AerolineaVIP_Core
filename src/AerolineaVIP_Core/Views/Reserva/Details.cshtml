@@ -1,0 +1,125 @@
+@model AerolineaVIP_Core.Models.Reserva
+@using AerolineaVIP_Core.Models
+@{
+    ViewData["Title"] = "Gestión de reserva";
+    bool esStaff = ViewData["EsStaff"] is true;
+    var vuelo = ViewData["Vuelo"] as Vuelo;
+    var asignaciones = ViewData["Asignaciones"] as List<Asignacion> ?? new();
+    var pasajerosPorId = ViewData["PasajerosPorId"] as Dictionary<string, Pasajero> ?? new();
+    var total = asignaciones.Sum(a => a.importeTramo);
+}
+
+@* PANTALLA 14: gestión de reserva y cancelación *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <span class="badge bg-dark mb-1">PANTALLA 14</span>
+        <h2 class="mb-0">Reserva @Model.CodigoTexto</h2>
+    </div>
+    <a asp-action="Mis" class="btn btn-outline-secondary">← Volver a @(esStaff ? "reservas" : "mis reservas")</a>
+</div>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success">@TempData["Mensaje"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card-aerolinea mb-3">
+            <h4>Estado de la reserva</h4>
+            <hr />
+            <dl class="row mb-0">
+                <dt class="col-sm-5">Código:</dt>
+                <dd class="col-sm-7"><strong>@Model.CodigoTexto</strong></dd>
+
+                <dt class="col-sm-5">Estado actual:</dt>
+                <dd class="col-sm-7"><span class="badge @Model.ClaseEstado">@Model.estado</span></dd>
+
+                <dt class="col-sm-5">Fecha de creación:</dt>
+                <dd class="col-sm-7">@Model.FechaTexto</dd>
+
+                @if (Model.estado == "PENDIENTE")
+                {
+                    <dt class="col-sm-5">Vence (retención):</dt>
+                    <dd class="col-sm-7">@Model.ExpiraTexto</dd>
+                }
+
+                @if (vuelo != null)
+                {
+                    <dt class="col-sm-5">Vuelo:</dt>
+                    <dd class="col-sm-7"><strong>@vuelo.RutaTexto</strong></dd>
+
+                    <dt class="col-sm-5">Salida:</dt>
+                    <dd class="col-sm-7">@vuelo.FechaTexto a las @vuelo.HorarioTexto</dd>
+                }
+
+                <dt class="col-sm-5">Total:</dt>
+                <dd class="col-sm-7 text-success"><strong>$ @total.ToString("N2")</strong></dd>
+            </dl>
+
+            <hr />
+            <div class="d-flex flex-wrap gap-2">
+                @if (Model.estado == "PENDIENTE" && !esStaff)
+                {
+                    <a asp-controller="Compra" asp-action="Pagar" asp-route-reservaId="@Model._id" class="btn btn-vip">Pagar reserva ahora</a>
+                }
+                @if (Model.estado == "CONFIRMADA")
+                {
+                    <a asp-controller="Asignacion" asp-action="CheckIn" asp-route-codigoReserva="@Model.codigoReserva" class="btn btn-success">Ir a check-in</a>
+                    <a asp-controller="Compra" asp-action="Comprobantes" asp-route-codigoReserva="@Model.codigoReserva" class="btn btn-outline-primary">Ver comprobantes</a>
+                }
+                @if (Model.estado != "CANCELADA" && !esStaff)
+                {
+                    <form method="post" asp-action="Cancelar" asp-route-id="@Model._id" onsubmit="return confirm('¿Está seguro de cancelar esta reserva y liberar sus asientos?');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger">Cancelar reserva</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card-aerolinea">
+            <h4>Pasajeros y asientos</h4>
+            <hr />
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Pasajero</th>
+                            <th>Documento</th>
+                            <th>Asiento</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var asig in asignaciones)
+                        {
+                            var pasajero = pasajerosPorId.GetValueOrDefault(asig.pasajeroId);
+                            <tr>
+                                <td>
+                                    <strong>@(pasajero?.NombreCompleto ?? "—")</strong><br />
+                                    <small class="text-muted">@(pasajero?.CorreoTexto)</small>
+                                </td>
+                                <td>@(pasajero?.DocumentoTexto ?? "—")</td>
+                                <td><span class="badge bg-dark">Asiento #@asig.numeroAsiento</span></td>
+                                <td>
+                                    <span class="badge @asig.ClaseEstado">@asig.estado</span>
+                                    @if (asig.TieneCheckIn)
+                                    {
+                                        <br /><small class="text-success">Check-in listo</small>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

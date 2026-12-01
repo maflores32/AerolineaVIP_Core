@@ -365,6 +365,15 @@ input, select, textarea {
 
 .seat-vacio { width: 110px; text-align: center; }
 
+/* Asiento seleccionable (pantalla 8): disponible = clickable, selected = resaltado */
+.seat-card.seat-disponible { cursor: pointer; }
+.seat-card.seat-seleccionado {
+    background-color: #0d6efd !important;
+    border-color: #0a58ca !important;
+    transform: scale(1.05);
+    box-shadow: 0 4px 10px rgba(13, 110, 253, .35);
+}
+
 .aisle-label {
     font-size: .75rem;
     color: #94a3b8;

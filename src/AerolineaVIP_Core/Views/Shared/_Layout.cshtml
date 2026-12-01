@@ -14,6 +14,12 @@
     var verPasajeros = autenticado && await Permisos.TienePermisoAsync(User, ModulosPermiso.Pasajeros, AccionesPermiso.Ver);
     var mostrarOperacion = verAeropuertos || verRutas || verAeronaves || verItinerarios || verPasajeros;
 
+    // Flujo de pasajero (pantallas 10 a 16): reservas, pago, check-in y comprobantes
+    var verReservas = autenticado && await Permisos.TienePermisoAsync(User, ModulosPermiso.Reservas, AccionesPermiso.Ver);
+    var verCheckIn = autenticado && await Permisos.TienePermisoAsync(User, ModulosPermiso.CheckIn, AccionesPermiso.Ver);
+    var verComprobantes = autenticado && await Permisos.TienePermisoAsync(User, ModulosPermiso.Comprobantes, AccionesPermiso.Ver);
+    var mostrarViajes = verReservas || verCheckIn || verComprobantes;
+
     // Área administrativa (MOD-12: panel y reportes)
     var mostrarAdministracion = esSuper || esAdmin;
 
@@ -68,6 +74,28 @@
                             </li>
                         }
 
+                        @if (mostrarViajes)
+                        {
+                            @* Flujo de pasajero: reservas, check-in y comprobantes (pantallas 13, 15 y 16) *@
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-dark" href="#" id="menuViajes" role="button" data-bs-toggle="dropdown" aria-expanded="false">Mis viajes</a>
+                                <ul class="dropdown-menu" aria-labelledby="menuViajes">
+                                    @if (verReservas)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Reserva" asp-action="Mis">@(esSuper || esAdmin || User.IsInRole(NombresRol.Counter) ? "Gestión de reservas" : "Mis reservas")</a></li>
+                                    }
+                                    @if (verCheckIn)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Asignacion" asp-action="CheckIn">Check-in</a></li>
+                                    }
+                                    @if (verComprobantes)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Compra" asp-action="Comprobantes">Comprobantes</a></li>
+                                    }
+                                </ul>
+                            </li>
+                        }
+
                         @if (mostrarOperacion)
                         {
                             @* Área operativa: solo los módulos con permiso "Ver" *@
@@ -94,7 +122,6 @@
                                     {
                                         <li><a class="dropdown-item" asp-area="" asp-controller="Pasajero" asp-action="Index">Pasajeros</a></li>
                                     }
-                                    @* Siguientes módulos (se agregan aquí con su permiso): Reservas, Compras, Check-in, Comprobantes *@
                                 </ul>
                             </li>
                         }

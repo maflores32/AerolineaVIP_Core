@@ -1,0 +1,72 @@
+@model List<AerolineaVIP_Core.Models.Compra>
+@using AerolineaVIP_Core.Models
+@{
+    ViewData["Title"] = "Comprobantes";
+    var reservasPorId = ViewData["ReservasPorId"] as Dictionary<string, Reserva> ?? new();
+    var codigoBuscado = ViewData["CodigoBuscado"] as string;
+}
+
+@* PANTALLA 16: comprobantes de pago y facturación académica *@
+<div class="mb-3">
+    <span class="badge bg-dark mb-1">PANTALLA 16</span>
+    <h2 class="mb-1">Comprobantes de pago y facturación académica</h2>
+    <p class="text-muted mb-0">Consulte y vea sus comprobantes emitidos.</p>
+</div>
+
+<div class="card-aerolinea mb-4">
+    <form method="get" asp-action="Comprobantes" class="row g-3 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label fw-semibold">Buscar por código de reserva</label>
+            <input type="text" name="codigoReserva" value="@codigoBuscado" class="form-control" placeholder="Ej. RV00000001" />
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-vip">Buscar</button>
+            <a asp-action="Comprobantes" class="btn btn-outline-secondary">Ver todos</a>
+        </div>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No se encontraron comprobantes emitidos con los criterios indicados.</div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>N° comprobante</th>
+                        <th>Tipo</th>
+                        <th>Reserva</th>
+                        <th>Fecha emisión</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var compra in Model)
+                    {
+                        var reserva = reservasPorId.GetValueOrDefault(compra.reservaId);
+                        foreach (var comp in compra.comprobantes)
+                        {
+                            <tr>
+                                <td><strong>@comp.numero</strong></td>
+                                <td><span class="badge bg-secondary">@comp.tipo</span></td>
+                                <td><strong class="text-primary">@(reserva?.CodigoTexto)</strong></td>
+                                <td>@comp.fechaEmision.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td><strong class="text-success">@compra.ImporteTexto</strong></td>
+                                <td><span class="badge @(comp.estado == "EMITIDO" ? "bg-success" : "bg-secondary")">@comp.estado</span></td>
+                                <td class="text-center">
+                                    <a asp-action="Comprobante" asp-route-id="@compra._id" asp-route-numero="@comp.idSql" class="btn btn-sm btn-outline-dark">Ver / imprimir</a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
