@@ -27,10 +27,26 @@ namespace AerolineaVIP_Core.Models
         // Tipos de comprobante que se emiten al aprobar el pago (catálogo TipoComprobante)
         public const string TipoComprobanteConfirmacion = "CONFIRMACION";
         public const string TipoComprobanteFactura = "FACTURA";
+        public const string TipoComprobanteNotaCredito = "NOTA_CREDITO";
         public const string EstadoComprobanteEmitido = "EMITIDO";
+
+        // DP-08: a partir de cuántas horas antes de la salida una cancelación se considera "a tiempo"
+        // (reembolso del 100%); por debajo de ese umbral se aplica la penalización del 20%.
+        private const int HorasLimiteReembolsoTotal = 48;
+        private const decimal PorcentajeReembolsoATiempo = 1.00m;
+        private const decimal PorcentajeReembolsoConPenalizacion = 0.80m;
 
         [BsonIgnore] public string FechaTexto => fechaCompra.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
         [BsonIgnore] public string ImporteTexto => "$ " + importe.ToString("N2", CultureInfo.InvariantCulture) + " " + moneda;
+
+        // DP-05: antes "importe" era un solo total sin desglose. Las tarifas de las rutas (DP-04)
+        // se siguen tratando como el precio final que paga el pasajero (ya incluyen el IVA), así que
+        // el desglose se calcula hacia atrás, sin cambiar ningún monto que ya se venía cobrando.
+        public const decimal PorcentajeIva = 0.15m;
+        [BsonIgnore] public decimal Subtotal => Math.Round(importe / (1 + PorcentajeIva), 2, MidpointRounding.AwayFromZero);
+        [BsonIgnore] public decimal Iva => importe - Subtotal;
+        [BsonIgnore] public string SubtotalTexto => "$ " + Subtotal.ToString("N2", CultureInfo.InvariantCulture);
+        [BsonIgnore] public string IvaTexto => "$ " + Iva.ToString("N2", CultureInfo.InvariantCulture);
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
@@ -184,6 +200,45 @@ namespace AerolineaVIP_Core.Models
             return (compra, errores);
         }
 
+        // ---------- LÓGICA DE NEGOCIO: CANCELACIÓN Y REEMBOLSO (DP-08) ----------
+
+        // La invoca Reserva.CancelarAsync. Si la reserva tenía una compra PAGADA, la anula y emite
+        // una Nota de Crédito Académica ('NC-ACAD-XXXXXX'): 100% del importe si faltan 48 horas o
+        // más para la salida del vuelo, 80% (penalización del 20%) si faltan menos. Si la reserva
+        // seguía PENDIENTE (sin compra pagada), no hay nada que reembolsar y no hace nada.
+        public static async Task CancelarPorReservaAsync(AerolineaMongoContext db, string reservaId, Vuelo vuelo)
+        {
+            var compra = await db.Compras
+                .Find(c => c.reservaId == reservaId && c.estado == EstadoPagada)
+                .FirstOrDefaultAsync();
+            if (compra == null) return;
+
+            var horaSalida = TimeSpan.Parse(vuelo.frecuencia.horaSalida, CultureInfo.InvariantCulture);
+            var salidaProgramada = vuelo.fechaOperacion.Date + horaSalida;
+            var horasRestantes = (salidaProgramada - DateTime.UtcNow).TotalHours;
+
+            var porcentaje = horasRestantes >= HorasLimiteReembolsoTotal
+                ? PorcentajeReembolsoATiempo
+                : PorcentajeReembolsoConPenalizacion;
+            var montoCredito = Math.Round(compra.importe * porcentaje, 2, MidpointRounding.AwayFromZero);
+
+            var notaCredito = new ComprobanteCompra
+            {
+                idSql = await SiguienteIdSqlComprobanteAsync(db),
+                tipo = TipoComprobanteNotaCredito,
+                numero = "NC-ACAD-" + compra.idSql.ToString("D6", CultureInfo.InvariantCulture),
+                fechaEmision = DateTime.UtcNow,
+                estado = EstadoComprobanteEmitido,
+                montoCredito = montoCredito
+            };
+
+            await db.Compras.UpdateOneAsync(
+                Builders<Compra>.Filter.Eq(c => c._id, compra._id),
+                Builders<Compra>.Update
+                    .Set(c => c.estado, EstadoAnulada)
+                    .Push(c => c.comprobantes, notaCredito));
+        }
+
         private static async Task<int> SiguienteIdSqlPagoAsync(AerolineaMongoContext db)
         {
             var compras = await db.Compras.Find(Builders<Compra>.Filter.Empty).Project(c => c.pagos).ToListAsync();
@@ -214,8 +269,15 @@ namespace AerolineaVIP_Core.Models
             var idsReservas = await db.Reservas.Find(filtroReservas).Project(r => r._id).ToListAsync();
             if (idsReservas.Count == 0) return new List<Compra>();
 
+            // DP-08: una compra ANULADA con nota de crédito también debe poder consultarse e
+            // imprimirse (antes solo se traían las PAGADA, y la nota de crédito se perdía de vista).
+            var filtroCompras = Builders<Compra>.Filter.In(c => c.reservaId, idsReservas) &
+                Builders<Compra>.Filter.Or(
+                    Builders<Compra>.Filter.Eq(c => c.estado, EstadoPagada),
+                    Builders<Compra>.Filter.ElemMatch(c => c.comprobantes, co => co.tipo == TipoComprobanteNotaCredito));
+
             return await db.Compras
-                .Find(Builders<Compra>.Filter.In(c => c.reservaId, idsReservas) & Builders<Compra>.Filter.Eq(c => c.estado, EstadoPagada))
+                .Find(filtroCompras)
                 .SortByDescending(c => c.fechaCompra)
                 .ToListAsync();
         }

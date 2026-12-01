@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using AerolineaVIP_Core.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
@@ -129,6 +130,22 @@ namespace AerolineaVIP_Core.Models
                         errores.Add(new ValidationResult(
                             $"El tramo {i + 1} tiene una fecha anterior al tramo {i}.", new[] { nameof(vuelosSeleccionados) }));
                         break;
+                    }
+
+                    // DP-10: cuando la escala es el mismo día, deben quedar al menos 45 minutos entre
+                    // la llegada del tramo anterior y la salida del siguiente (tiempo mínimo de conexión).
+                    if (enOrden[i].fechaOperacion == enOrden[i - 1].fechaOperacion)
+                    {
+                        var llegadaAnterior = TimeSpan.Parse(enOrden[i - 1].frecuencia.horaLlegada, CultureInfo.InvariantCulture);
+                        var salidaSiguiente = TimeSpan.Parse(enOrden[i].frecuencia.horaSalida, CultureInfo.InvariantCulture);
+                        if (salidaSiguiente < llegadaAnterior + TimeSpan.FromMinutes(45))
+                        {
+                            errores.Add(new ValidationResult(
+                                $"El tramo {i + 1} sale a las {Ruta.Hora(enOrden[i].frecuencia.horaSalida)}, pero el tramo {i} llega a las " +
+                                $"{Ruta.Hora(enOrden[i - 1].frecuencia.horaLlegada)}: no quedan los 45 minutos mínimos de conexión.",
+                                new[] { nameof(vuelosSeleccionados) }));
+                            break;
+                        }
                     }
                 }
             }

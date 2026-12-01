@@ -54,10 +54,24 @@ else
                         {
                             <tr>
                                 <td><strong>@comp.numero</strong></td>
-                                <td><span class="badge bg-secondary">@comp.tipo</span></td>
+                                <td>
+                                    @{
+                                        var claseTipo = comp.tipo == "NOTA_CREDITO" ? "bg-warning text-dark" : "bg-secondary";
+                                    }
+                                    <span class="badge @claseTipo">@comp.tipo</span>
+                                </td>
                                 <td><strong class="text-primary">@(reserva?.CodigoTexto)</strong></td>
                                 <td>@comp.fechaEmision.ToString("dd/MM/yyyy HH:mm")</td>
-                                <td><strong class="text-success">@compra.ImporteTexto</strong></td>
+                                <td>
+                                    @if (comp.tipo == "NOTA_CREDITO" && comp.montoCredito != null)
+                                    {
+                                        <strong class="text-warning-emphasis">$ @comp.montoCredito.Value.ToString("N2")</strong>
+                                    }
+                                    else
+                                    {
+                                        <strong class="text-success">@compra.ImporteTexto</strong>
+                                    }
+                                </td>
                                 <td><span class="badge @(comp.estado == "EMITIDO" ? "bg-success" : "bg-secondary")">@comp.estado</span></td>
                                 <td class="text-center">
                                     <a asp-action="Comprobante" asp-route-id="@compra._id" asp-route-numero="@comp.idSql" class="btn btn-sm btn-outline-dark">Ver / imprimir</a>

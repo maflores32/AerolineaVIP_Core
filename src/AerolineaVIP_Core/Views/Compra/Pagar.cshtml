@@ -47,6 +47,20 @@
                 <dd class="col-sm-7">@asignaciones.Count asiento(s)</dd>
             </dl>
             <hr />
+            @{
+                // DP-05: desglose informativo del 15% de IVA ya incluido en la tarifa (DP-04); el
+                // monto que se cobra sigue siendo el mismo, solo se muestra cómo se compone.
+                var subtotal = Math.Round(total / 1.15m, 2, MidpointRounding.AwayFromZero);
+                var iva = total - subtotal;
+            }
+            <div class="d-flex justify-content-between small text-muted">
+                <span>Subtotal:</span>
+                <span>$ @subtotal.ToString("N2")</span>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mb-2">
+                <span>IVA (15%):</span>
+                <span>$ @iva.ToString("N2")</span>
+            </div>
             <div class="d-flex justify-content-between fs-4">
                 <strong>Total a pagar:</strong>
                 <strong class="text-success">$ @total.ToString("N2")</strong>
