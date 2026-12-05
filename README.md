@@ -1,108 +1,130 @@
-# Sistema web de compra, reserva y administración de pasajes – Aerolínea VIP
+# Sistema web de compra, reserva y administración de pasajes: Aerolínea VIP
 
 **Universidad de las Fuerzas Armadas ESPE** · Ingeniería en Tecnologías de la Información
-Desarrollo Web para Integración de Tecnologías · Segundo Parcial · **Grupo 05**
+Desarrollo Web para Integración de Tecnologías · **Grupo 05**
 
 ## Integrantes
 - Mateo Alexander Flores Hidalgo
 - Rashell Estefany Pinos Cordero
 
 ## Descripción
-Sistema web monolítico (ASP.NET Core MVC) para la búsqueda, reserva, pago, check-in y
-emisión de comprobantes de una aerolínea ejecutiva de tres jets (cabina de 7 asientos).
-Separa dos bases de datos con responsabilidades distintas:
+Sistema web monolítico (ASP.NET Core MVC) para buscar vuelos, reservar, pagar (simulado), hacer
+check-in y emitir comprobantes de una aerolínea con tres jets de 7 asientos.
 
-- **SQL Server** — exclusivamente identidad (ASP.NET Core Identity: usuarios, roles, claims de permiso).
-- **MongoDB** — todos los datos operacionales: aeropuertos, rutas, aeronaves, vuelos, itinerarios,
-  pasajeros, reservas, asignaciones de asiento, compras, pagos y comprobantes.
+- **SQL Server**: identidad (usuarios, roles y permisos como claims).
+- **MongoDB**: datos operacionales (aeropuertos, rutas, aeronaves, vuelos, itinerarios, pasajeros,
+  reservas, asignaciones, compras y datos del emisor).
 
 ## Tecnologías
-ASP.NET Core 9.0 · MVC + Razor · Bootstrap 5 · jQuery + jQuery Unobtrusive Validation ·
-ASP.NET Core Identity · SQL Server (identidad) · MongoDB.Driver (datos operacionales) ·
-Login federado con Microsoft Account (OAuth2 / OpenID Connect) · async/await en toda la
-capa de datos y controladores.
+ASP.NET Core 9.0 · MVC + Razor · Bootstrap · jQuery Unobtrusive Validation · ASP.NET Core Identity ·
+SQL Server · MongoDB.Driver · Microsoft Account (OAuth 2.0) · async/await · XUnit
 
-## Arquitectura del modelo (sin ViewModels)
-Por cada colección de MongoDB existen exactamente **dos clases**, siguiendo el criterio de
-Validaciones Centralizadas:
+## Arquitectura
+- Cada modelo tiene la **entidad** (`X.cs`) y la **clase parcial** (`X_Partial.cs`) con
+  `[ModelMetadataType]`, Data Annotations y reglas de negocio.
+- No se crean ViewModels propios; solo quedan los que vienen por defecto.
+- No se usa serialización. Las sesiones guardan `UserId` y `UserName` con `SetString`, se eliminan al
+  cerrar sesión y expiran tras 30 minutos de inactividad.
 
-- **Entidad** (`X.cs`): solo los campos que se guardan en Mongo, sin Data Annotations.
-- **Parcial** (`X_Partial.cs`): `[ModelMetadataType]` + Data Annotations + toda la lógica
-  de negocio (armado del documento, validaciones, cálculos), como métodos estáticos.
-
-Los controladores solo orquestan: reciben la petición, llaman al método estático de la
-clase parcial y traducen el resultado a una vista. Los datos que no corresponden a una
-colección propia (filtros de búsqueda, KPIs del panel administrativo) **no** se modelan
-como un tercer tipo de clase: viajan como parámetros sueltos de la acción, o se calculan
-en una clase de `Services/` (agregación entre colecciones) y se entregan a la vista por
-`ViewData`.
-
-## Estructura de carpetas
+## Estructura
 ```
-database/                     Scripts de las dos bases de datos (no se modifican)
-  Core_AerolineaVipIdentity.sql        SQL Server: tablas de Identity + datos iniciales
-  01_Estructura_AerolineaVIP_Mongo.js  MongoDB: colecciones, índices y catálogos
-  02_Datos_AerolineaVIP_Mongo.js       MongoDB: datos de ejemplo (vuelos, reservas, etc.)
-docs/                          Documentación del grupo (decisiones pendientes, entregas)
-src/AerolineaVIP_Core/
-  Controllers/                 Un controlador por colección de Mongo + Admin/Home
-  Models/                      Entidad + Parcial por colección (ver arquitectura arriba)
-  Services/                    Agregaciones entre colecciones (ServicioReportes)
-  Roles/                       Catálogo de roles y permisos (claims), siembra inicial
-  Views/                       Vistas Razor, una carpeta por controlador
-  Data/                        DbContext de SQL Server (Identity) y de MongoDB
+database/
+  Core_AerolineaVipIdentity.sql   SQL Server: tablas de Identity
+  Init_MongoDB_AerolineaVIP.js    MongoDB: colecciones, validadores e índices (sin datos)
+docs/                             Documentación del grupo
+src/
+  AerolineaVIP_Core.slnx          Solución
+  AerolineaVIP_Core/              Aplicación (Controllers, Models, Services, Roles, Views, Areas, Data)
+pruebas/
+  AerolineaVIP.Pruebas/           Pruebas XUnit
+  Evidencias/                     Capturas de las pruebas
 ```
 
-## Cómo ejecutar el proyecto
+## Requisitos
+.NET SDK 9 · SQL Server · MongoDB en `mongodb://localhost:27017` · `mongosh` o MongoDB Compass
 
-1. **SQL Server (identidad)**
-   - Ajuste la cadena `ConnectionStrings:DefaultConnection` en `appsettings.json` si su
-     instancia de SQL Server no es la local por defecto (`Server=.`).
-   - No es necesario correr `Core_AerolineaVipIdentity.sql` a mano para las tablas de
-     Identity: el proyecto aplica las migraciones de Entity Framework automáticamente al
-     iniciar (`Database.MigrateAsync()` en `Program.cs`).
+## Cómo ejecutar
 
-2. **MongoDB (datos operacionales)**
-   - Levante una instancia local de MongoDB (`mongodb://localhost:27017` por defecto,
-     configurable en `appsettings.json` → `MongoDb:ConnectionString`).
-   - Ejecute, en este orden, los dos scripts de `database/` con `mongosh`:
-     ```
-     mongosh < database/01_Estructura_AerolineaVIP_Mongo.js
-     mongosh < database/02_Datos_AerolineaVIP_Mongo.js
-     ```
+1. **SQL Server.** Ajustar `ConnectionStrings:DefaultConnection` en `appsettings.json` si la instancia
+   no es `Server=.`. Las migraciones se aplican solas al iniciar.
 
-3. **Login federado (Microsoft Account)**
-   - El proyecto lee `MicrosoftClientId` y `MicrosoftSecretId` de la configuración
-     (recomendado: `dotnet user-secrets` en desarrollo, nunca en `appsettings.json`
-     versionado). Sin estas claves, el login normal con usuario y contraseña sigue
-     funcionando con normalidad; solo el botón de Microsoft quedará inoperante.
+2. **MongoDB.** Crear la estructura:
+   ```
+   mongosh --file database/Init_MongoDB_AerolineaVIP.js
+   ```
+   > **Atención:** el script **borra** la base `AerolineaVIP_MongoBD` antes de crearla.
+   > No incluye datos: se necesitan los catálogos, aeropuertos, rutas, aeronaves y datos del emisor.
 
-4. **Ejecutar**
-   - Abra la solución en Visual Studio (o `dotnet run` desde `src/AerolineaVIP_Core`).
-   - Al iniciar, la aplicación crea automáticamente los 4 roles, sus permisos
-     predeterminados y los usuarios semilla (ver tabla siguiente).
+3. **Login con Microsoft.** Configurar las claves como secretos de usuario (no subirlas al repositorio):
+   ```
+   cd src/AerolineaVIP_Core
+   dotnet user-secrets set "MicrosoftClientId" "<id de cliente>"
+   dotnet user-secrets set "MicrosoftSecretId" "<valor del secreto>"
+   ```
 
-## Usuarios de prueba (creados por código al iniciar)
+4. **Ejecutar** desde `src/AerolineaVIP_Core`:
+   ```
+   dotnet run --launch-profile https
+   ```
+   Abrir `https://localhost:7124`. Al iniciar se crean los roles, permisos y usuarios de prueba.
 
-| Usuario        | Contraseña | Rol            | Notas                                                       |
-|----------------|------------|----------------|--------------------------------------------------------------|
-| `SuperUsuario` | `123`      | Superusuario   | Acceso irrestricto a todo el sistema.                        |
-| `Administrador`| `123`      | Administrador  | CRUD operativo completo; gestión de roles; no gestiona claves ajenas a su alcance. |
-| `Counter`      | `123`      | Counter        | Consulta, check-in asistido y gestión de reservas/pasajeros. |
-| `Pasajero1`    | `123`      | Pasajero       | Ya tiene reservas de ejemplo cargadas (ver `database/02_...`), para probar "Mis reservas", pago y check-in sin capturar datos desde cero. |
-| `Pasajero2`    | `123`      | Pasajero       | Igual que `Pasajero1`, con otro conjunto de reservas de ejemplo. |
+## Usuarios de prueba
 
-También puede registrarse como nuevo pasajero o counter desde `/Identity/Account/Register`
-(el registro público nunca permite elegir Administrador o Superusuario; esa restricción se
-valida en el servidor).
+| Usuario | Contraseña | Rol |
+|---|---|---|
+| `SuperUsuario` | `123` | Superusuario (`ROL-SUP`) |
+| `Administrador` | `123` | Administrador (`ROL-ADM`) |
+| `Counter` | `123` | Counter (`ROL-CNT`) |
+| `Pasajero1` | `123` | Pasajero (`ROL-CLI`) |
+| `Pasajero2` | `123` | Pasajero (`ROL-CLI`) |
 
-## Roles y permisos (RBAC)
-Los permisos se guardan como claims de rol (`"Permission" = "Módulo.Acción"`) y se siembran
-una sola vez al iniciar; desde entonces el Superusuario puede ajustarlos en **Seguridad →
-Permisos**. El Superusuario siempre tiene acceso irrestricto, sin pasar por la matriz de
-permisos. Cada menú y cada botón de Crear/Editar/Eliminar en las vistas, y cada acción de
-cada controlador, están protegidos con el mismo chequeo de permiso.
+El registro público solo permite crear cuentas de **Pasajero**. Los usuarios nuevos de Microsoft
+también reciben ese rol.
 
-## Documentación del grupo
-En `docs/` se encuentra la documentación de esta entrega: portada académica y la
-evaluación de resultados de las Decisiones Pendientes (DP-01 a DP-15) del primer parcial.
+## Flujo principal
+1. **Buscar vuelos** (origen, destino, fecha y de 1 a 7 pasajeros).
+2. Elegir **asientos** en el mapa de cabina.
+3. Registrar los pasajeros y **reservar** (queda PENDIENTE por 24 horas).
+4. **Pagar** (simulado; una tarjeta terminada en `0000` se rechaza).
+5. **Mis viajes → Check-in** con el código de reserva (desde 24 h hasta 60 min antes).
+6. **Mis viajes → Comprobantes**.
+
+## Reglas principales
+- Máximo 7 asientos por vuelo; un asiento no puede ocuparse dos veces.
+- Un pasajero no se repite en un vuelo; un cliente no tiene dos reservas activas del mismo vuelo.
+- Margen en tierra de 45 minutos (60 con Galápagos).
+- Las reservas pendientes vencidas pasan a EXPIRADA al consultarse y liberan sus asientos.
+- Cancelación de una reserva pagada: nota de crédito del 100 % (48 h o más antes) o del 80 %.
+- Check-in solo para reservas confirmadas, calculado con la hora de Ecuador (UTC-5).
+- IVA del 15 % incluido en el precio. Comprobantes académicos sin validez tributaria real.
+
+## Roles y permisos
+Los permisos son claims de rol (`Permission = Módulo.Acción`). El Superusuario tiene acceso total y
+ajusta la matriz en **Administración → Permisos**.
+
+## Pruebas
+Con MongoDB en ejecución (las pruebas de flujo usan una base temporal):
+```
+dotnet test pruebas/AerolineaVIP.Pruebas
+```
+Resultado registrado: 25 de 25 pruebas aprobadas.
+
+| Casos | Ejecución | Estado |
+|---|---|---|
+| CP-004, 005, 006, 009, 012, 013, 015, 017–021, 026–028 | XUnit | Aprobado |
+| CP-001, 002, 003, 008, 010, 011 | Manual con captura | Aprobado |
+| CP-031 | Manual (solo SQL Server) | Parcial |
+| CP-007, 014, 016, 022, 023, 024, 025, 029, 030 | Manual | Aprobado |
+
+CP-032 (auditoría) queda fuera del alcance.
+
+## Limitaciones conocidas
+- No se implementa la venta condicionada de tramos sueltos (DP-09).
+- El panel permite consultar usuarios y editar sus roles, pero no crear ni eliminar cuentas.
+- La confirmación del pago actualiza varias colecciones sin una transacción.
+- Los respaldos no están automatizados.
+- El reporte de ocupación filtra por fecha y estado del vuelo, no por ruta.
+
+## Documentación
+En `docs/` está el documento de decisiones pendientes (DP-01 a DP-15). Cambios posteriores: las
+reservas pendientes ya expiran (DP-07) y el check-in usa la hora de Ecuador (DP-12).
