@@ -11,9 +11,22 @@
     // Rol(es) del usuario para mostrarlo junto al nombre (los roles vienen en la cookie de sesión)
     var rolesUsuario = NombresRol.Todos.Where(r => User.IsInRole(r)).Select(NombresRol.Descripcion).ToList();
 
+    // Sesiones según la guía, sin serializar: cada dato en su propia variable
+    var gestorUsuarios = ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+    var objUser = await gestorUsuarios.FindByIdAsync(UserManager.GetUserId(User)!);
+    var sesion = HttpContextAccessor.HttpContext!.Session;
+
+    if (objUser != null)
+    {
+        sesion.SetString("UserId", objUser.Id);
+        sesion.SetString("UserName", objUser.UserName ?? "");
+    }
+
+    var nombre = sesion.GetString("UserName");
+
     <li class="nav-item">
         <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/Index" title="Mi cuenta">
-            Hola, @User.Identity?.Name
+            Hola, @nombre
             @if (rolesUsuario.Any())
             {
                 <span class="badge bg-secondary ms-1">@string.Join(", ", rolesUsuario)</span>

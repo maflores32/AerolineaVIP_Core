@@ -62,17 +62,11 @@ namespace AerolineaVIP_Core.Controllers
             var vuelo = await _context.Vuelos.Find(v => v._id == vueloId).FirstOrDefaultAsync();
             if (vuelo == null || !vuelo.EsVendible || vuelo.aeronave == null) return NotFound();
 
-            if (asientos == null || asientos.Count == 0 || asientos.Count != pasajeros)
-            {
-                TempData["ErrorAsientos"] = $"Debe seleccionar exactamente {pasajeros} asiento(s) para continuar.";
-                return RedirectToAction(nameof(Seleccionar), new { vueloId, pasajeros });
-            }
-
             await vuelo.CargarAsientosAsync(_context);
-            var ocupados = vuelo.Asientos.Where(a => a.Ocupado).Select(a => a.NumeroAsiento).ToHashSet();
-            if (asientos.Any(ocupados.Contains))
+            var error = Reserva.ValidarSeleccionAsientos(vuelo, asientos, pasajeros);
+            if (error != null)
             {
-                TempData["ErrorAsientos"] = "Alguno de los asientos elegidos ya fue ocupado por otra persona. Elija otros.";
+                TempData["ErrorAsientos"] = error;
                 return RedirectToAction(nameof(Seleccionar), new { vueloId, pasajeros });
             }
 

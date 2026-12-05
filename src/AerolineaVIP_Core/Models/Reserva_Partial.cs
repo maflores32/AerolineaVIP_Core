@@ -39,6 +39,19 @@ namespace AerolineaVIP_Core.Models
                 yield return new ValidationResult("La fecha de expiración debe ser posterior a la de creación.", new[] { nameof(fechaExpiracion) });
         }
 
+        // Valida la selección de la pantalla 8. El vuelo debe tener sus asientos ya cargados.
+        public static string? ValidarSeleccionAsientos(Vuelo vuelo, List<int>? asientos, int pasajeros)
+        {
+            if (asientos == null || asientos.Count == 0 || asientos.Count != pasajeros)
+                return $"Debe seleccionar exactamente {pasajeros} asiento(s) para continuar.";
+
+            var ocupados = vuelo.Asientos.Where(a => a.Ocupado).Select(a => a.NumeroAsiento).ToHashSet();
+            if (asientos.Any(ocupados.Contains))
+                return "Alguno de los asientos elegidos ya fue ocupado por otra persona. Elija otros.";
+
+            return null;
+        }
+
         // ---------- LÓGICA DE NEGOCIO: CREACIÓN DE LA RESERVA (pantallas 8, 9 y 10) ----------
 
         // Valida la selección de vuelo, asientos y datos de pasajeros, resuelve o crea cada

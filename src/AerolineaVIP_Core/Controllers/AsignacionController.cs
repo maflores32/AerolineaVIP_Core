@@ -58,9 +58,10 @@ namespace AerolineaVIP_Core.Controllers
                 return Forbid();
             }
 
-            if (reserva.estado != Reserva.EstadoConfirmada)
+            var error = Asignacion.ValidarReservaParaCheckIn(reserva);
+            if (error != null)
             {
-                ViewData["ErrorCheckIn"] = "El check-in solo está disponible para reservas CONFIRMADAS (con la compra ya pagada).";
+                ViewData["ErrorCheckIn"] = error;
                 return View(reserva);
             }
 

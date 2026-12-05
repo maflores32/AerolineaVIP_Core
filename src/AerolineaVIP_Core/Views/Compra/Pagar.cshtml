@@ -7,7 +7,7 @@
     var asignaciones = ViewData["Asignaciones"] as List<Asignacion> ?? new();
     var metodos = ViewData["Metodos"] as SelectList;
     var marcas = ViewData["Marcas"] as SelectList;
-    var total = ViewData["Total"] is decimal d ? d : asignaciones.Sum(a => a.importeTramo);
+    var total = ViewData["Total"] is decimal d ? d : 0m;
 }
 
 @* PANTALLA 11: pago simulado *@
@@ -50,8 +50,8 @@
             @{
                 // DP-05: desglose informativo del 15% de IVA ya incluido en la tarifa (DP-04); el
                 // monto que se cobra sigue siendo el mismo, solo se muestra cómo se compone.
-                var subtotal = Math.Round(total / 1.15m, 2, MidpointRounding.AwayFromZero);
-                var iva = total - subtotal;
+                var subtotal = Compra.CalcularSubtotal(total);
+                var iva = Compra.CalcularIva(total);
             }
             <div class="d-flex justify-content-between small text-muted">
                 <span>Subtotal:</span>

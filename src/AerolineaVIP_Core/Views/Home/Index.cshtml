@@ -116,32 +116,26 @@
                 $form.find('.is-invalid').removeClass('is-invalid').removeAttr('aria-invalid');
             }
 
-            // Los destinos dependen del origen: se consultan las rutas activas
+            // Los destinos dependen del origen: el servidor devuelve las opciones ya armadas
             function cargarDestinos() {
                 $destino.prop('disabled', true).empty().append($('<option>').val('').text('Cargando destinos...'));
                 $boton.prop('disabled', true);
 
-                $.getJSON(urlDestinos, { origen: $origen.val() })
-                    .done(function (datos) {
-                        $destino.empty();
-                        if (datos.length === 0) {
-                            $destino.append($('<option>').val('').text('Sin destinos disponibles'));
-                            $destino.prop('disabled', false);
-                            return;
-                        }
-                        $destino.append($('<option>').val('').text('Seleccionar destino'));
-                        $.each(datos, function (i, d) {
-                            $destino.append($('<option>').val(d.codigo).text(d.texto));
-                        });
-                        $boton.prop('disabled', false);
-                        $destino.prop('disabled', false);
-                    })
-                    .fail(function () {
+                var url = urlDestinos + '?origen=' + encodeURIComponent($origen.val());
+
+                $destino.load(url, function (respuesta, estado) {
+                    $destino.prop('disabled', false);
+
+                    if (estado === 'error') {
                         $destino.empty().append($('<option>').val('').text('No se pudieron cargar los destinos'));
-                        $destino.prop('disabled', false);
                         $boton.prop('disabled', false);
                         marcarError($destino, 'errDestino', 'No se pudieron cargar los destinos. Intente nuevamente.');
-                    });
+                        return;
+                    }
+
+                    var hayDestinos = $destino.find('option').filter(function () { return this.value !== ''; }).length > 0;
+                    $boton.prop('disabled', !hayDestinos);
+                });
             }
 
             $origen.on('change', function () {

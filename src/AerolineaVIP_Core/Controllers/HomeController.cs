@@ -1,6 +1,5 @@
 using AerolineaVIP_Core.Data;
 using AerolineaVIP_Core.Models;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MongoDB.Driver;
@@ -11,13 +10,11 @@ namespace AerolineaVIP_Core.Controllers
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;
-        private readonly UserManager<IdentityUser> _userManager;
         private readonly AerolineaMongoContext _context;
 
-        public HomeController(ILogger<HomeController> logger, UserManager<IdentityUser> userManager, AerolineaMongoContext context)
+        public HomeController(ILogger<HomeController> logger, AerolineaMongoContext context)
         {
             _logger = logger;
-            _userManager = userManager;
             _context = context;
         }
 
@@ -66,13 +63,16 @@ namespace AerolineaVIP_Core.Controllers
         {
             try
             {
-                var destinos = await Ruta.ObtenerDestinosAsync(_context, origen);
-                return Json(destinos.Select(d => new { codigo = d.codigoIATA, texto = d.localidad + " (" + d.codigoIATA + ")" }));
+                var destinos = (await Ruta.ObtenerDestinosAsync(_context, origen))
+                    .Select(d => new SelectListItem { Value = d.codigoIATA, Text = d.localidad + " (" + d.codigoIATA + ")" })
+                    .ToList();
+
+                return PartialView("Destinos", destinos);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "No se pudieron consultar los destinos del origen {Origen}.", origen);
-                return Json(Array.Empty<object>());
+                return StatusCode(500);
             }
         }
 
@@ -84,36 +84,6 @@ namespace AerolineaVIP_Core.Controllers
 
         public IActionResult Contact()
         {
-            return View();
-        }
-
-        //******************** Conocer el rol del usuario actual (leído de la base de datos) ********************
-        public async Task<IActionResult> VerRoles()
-        {
-            if (User.Identity?.IsAuthenticated != true)
-            {
-                return RedirectToAction("Index");
-            }
-
-            try
-            {
-                var user = await _userManager.GetUserAsync(User);
-                if (user == null)
-                {
-                    ViewBag.Roles = new List<string>();
-                    return View();
-                }
-
-                ViewBag.Roles = await _userManager.GetRolesAsync(user);
-                ViewBag.NombreUsuario = user.UserName;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error al consultar los roles del usuario actual.");
-                TempData["Error"] = "No se pudo consultar la información de tu rol en este momento.";
-                ViewBag.Roles = new List<string>();
-            }
-
             return View();
         }
 

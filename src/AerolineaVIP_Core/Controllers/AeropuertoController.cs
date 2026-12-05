@@ -55,7 +55,7 @@ namespace AerolineaVIP_Core.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("codigoIATA,nombre,localidad")] Aeropuerto aeropuerto)
         {
-            Normalizar(aeropuerto);
+            aeropuerto.Normalizar();
             await ValidarUnicidadAsync(aeropuerto, null);
 
             if (!ModelState.IsValid) return View(aeropuerto);
@@ -101,7 +101,7 @@ namespace AerolineaVIP_Core.Controllers
         {
             if (id != aeropuerto._id || !ObjectId.TryParse(id, out _)) return NotFound();
 
-            Normalizar(aeropuerto);
+            aeropuerto.Normalizar();
             await ValidarUnicidadAsync(aeropuerto, id);
 
             if (!ModelState.IsValid) return View(aeropuerto);
@@ -117,7 +117,7 @@ namespace AerolineaVIP_Core.Controllers
                 var resultado = await _db.Aeropuertos.UpdateOneAsync(a => a._id == id, cambios);
                 if (resultado.MatchedCount == 0) return NotFound();
 
-                await SincronizarResumenesAsync(aeropuerto);
+                await aeropuerto.SincronizarResumenesAsync(_db);
 
                 TempData["Mensaje"] = "Aeropuerto actualizado correctamente.";
                 return RedirectToAction(nameof(Index));
@@ -154,9 +154,8 @@ namespace AerolineaVIP_Core.Controllers
             if (aeropuerto == null) return NotFound();
 
             // Regla: no se elimina un aeropuerto que ya está usado en una ruta
-            var enUso = await _db.Rutas
-                .Find(r => r.origen.aeropuertoId == id || r.destino.aeropuertoId == id)
-                .AnyAsync();
+            var enUso = await Aeropuerto.EstaEnUsoAsync(_db, id);
+
             if (enUso)
             {
                 TempData["Error"] = "El aeropuerto está asociado a una ruta. Puede desactivarlo desde Editar.";
@@ -184,54 +183,11 @@ namespace AerolineaVIP_Core.Controllers
             return await _db.Aeropuertos.Find(a => a._id == id).FirstOrDefaultAsync();
         }
 
-        private static void Normalizar(Aeropuerto a)
-        {
-            a.codigoIATA = (a.codigoIATA ?? "").Trim().ToUpperInvariant();
-            a.nombre = (a.nombre ?? "").Trim();
-            a.localidad = (a.localidad ?? "").Trim();
-        }
-
         // Unicidad del código IATA (necesita consultar Mongo, por eso no va en la partial)
         private async Task ValidarUnicidadAsync(Aeropuerto a, string? idActual)
         {
-            if (string.IsNullOrEmpty(a.codigoIATA)) return;
-            var existe = await _db.Aeropuertos
-                .Find(x => x.codigoIATA == a.codigoIATA && x._id != idActual)
-                .AnyAsync();
-            if (existe)
+            if (await a.CodigoYaExisteAsync(_db, idActual))
                 ModelState.AddModelError(nameof(Aeropuerto.codigoIATA), "Ya existe un aeropuerto con ese código IATA.");
-        }
-
-        // Rutas y vuelos guardan una copia resumida del aeropuerto; se actualiza para que no quede desfasada
-        private async Task SincronizarResumenesAsync(Aeropuerto a)
-        {
-            await _db.Rutas.UpdateManyAsync(
-                r => r.origen.aeropuertoId == a._id,
-                Builders<Ruta>.Update.Combine(
-                    Builders<Ruta>.Update.Set(r => r.origen.codigoIATA, a.codigoIATA),
-                    Builders<Ruta>.Update.Set(r => r.origen.nombre, a.nombre),
-                    Builders<Ruta>.Update.Set(r => r.origen.localidad, a.localidad)));
-
-            await _db.Rutas.UpdateManyAsync(
-                r => r.destino.aeropuertoId == a._id,
-                Builders<Ruta>.Update.Combine(
-                    Builders<Ruta>.Update.Set(r => r.destino.codigoIATA, a.codigoIATA),
-                    Builders<Ruta>.Update.Set(r => r.destino.nombre, a.nombre),
-                    Builders<Ruta>.Update.Set(r => r.destino.localidad, a.localidad)));
-
-            await _db.Vuelos.UpdateManyAsync(
-                v => v.ruta.origen.aeropuertoId == a._id,
-                Builders<Vuelo>.Update.Combine(
-                    Builders<Vuelo>.Update.Set(v => v.ruta.origen.codigoIATA, a.codigoIATA),
-                    Builders<Vuelo>.Update.Set(v => v.ruta.origen.nombre, a.nombre),
-                    Builders<Vuelo>.Update.Set(v => v.ruta.origen.localidad, a.localidad)));
-
-            await _db.Vuelos.UpdateManyAsync(
-                v => v.ruta.destino.aeropuertoId == a._id,
-                Builders<Vuelo>.Update.Combine(
-                    Builders<Vuelo>.Update.Set(v => v.ruta.destino.codigoIATA, a.codigoIATA),
-                    Builders<Vuelo>.Update.Set(v => v.ruta.destino.nombre, a.nombre),
-                    Builders<Vuelo>.Update.Set(v => v.ruta.destino.localidad, a.localidad)));
         }
     }
 }
