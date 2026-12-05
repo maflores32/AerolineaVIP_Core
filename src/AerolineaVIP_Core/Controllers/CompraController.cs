@@ -36,6 +36,8 @@ namespace AerolineaVIP_Core.Controllers
         [AutorizarPermiso(ModulosPermiso.Compras, AccionesPermiso.Crear)]
         public async Task<IActionResult> Pagar(string reservaId)
         {
+            await Reserva.ExpirarPendientesAsync(_context);
+
             if (!IdValido(reservaId)) return NotFound();
 
             var reserva = await _context.Reservas.Find(r => r._id == reservaId).FirstOrDefaultAsync();
@@ -56,6 +58,8 @@ namespace AerolineaVIP_Core.Controllers
             ViewData["Asignaciones"] = asignaciones;
             ViewData["Vuelo"] = vuelo;
             ViewData["Total"] = Asignacion.CalcularTotal(asignaciones);
+            ViewData["Clave"] = Guid.NewGuid().ToString();
+
             return View(reserva);
         }
 
@@ -64,8 +68,10 @@ namespace AerolineaVIP_Core.Controllers
         [AutorizarPermiso(ModulosPermiso.Compras, AccionesPermiso.Crear)]
         public async Task<IActionResult> Procesar(
             string reservaId, string metodoPagoCodigo, string marcaTarjetaCodigo,
-            string nombreTitular, string numeroTarjeta, string cvv)
+            string nombreTitular, string numeroTarjeta, string cvv,string claveIdempotencia)
         {
+            await Reserva.ExpirarPendientesAsync(_context);
+
             if (!IdValido(reservaId)) return NotFound();
 
             var reserva = await _context.Reservas.Find(r => r._id == reservaId).FirstOrDefaultAsync();
@@ -73,7 +79,7 @@ namespace AerolineaVIP_Core.Controllers
             if (!EsStaff() && reserva.usuarioId != _userManager.GetUserId(User)) return Forbid();
 
             var (compra, errores) = await Compra.ProcesarPagoAsync(
-                _context, reservaId, metodoPagoCodigo, marcaTarjetaCodigo, nombreTitular, numeroTarjeta, cvv);
+                _context, reservaId, metodoPagoCodigo, marcaTarjetaCodigo, nombreTitular, numeroTarjeta, cvv, claveIdempotencia);
 
             if (compra != null && compra.estado == Compra.EstadoPagada)
             {

@@ -58,8 +58,27 @@ namespace AerolineaVIP_Core.Models
         // Pasajero por documento, y arma la Reserva y sus Asignaciones (todavía sin insertar).
         // Los errores de cada pasajero quedan con la clave "pasajeros[i].campo" para que el
         // ModelState los ubique en el formulario correcto (lista de Pasajero, sin ViewModel).
+
+        // DP-07: las reservas pendientes vencidas pasan a EXPIRADA y liberan sus asientos
+        public static async Task ExpirarPendientesAsync(AerolineaMongoContext db)
+        {
+            var ahora = DateTime.UtcNow;
+            var ids = await db.Reservas
+                .Find(r => r.estado == EstadoPendiente && r.fechaExpiracion <= ahora)
+                .Project(r => r._id)
+                .ToListAsync();
+            if (ids.Count == 0) return;
+
+            await db.Asignaciones.UpdateManyAsync(
+                Builders<Asignacion>.Filter.In(a => a.reservaId, ids),
+                Builders<Asignacion>.Update.Set(a => a.estado, Asignacion.EstadoLiberada));
+
+            await db.Reservas.UpdateManyAsync(
+                Builders<Reserva>.Filter.In(r => r._id, ids),
+                Builders<Reserva>.Update.Set(r => r.estado, EstadoExpirada));
+        }
         public static async Task<(Reserva? Reserva, List<Asignacion>? Asignaciones, List<ValidationResult> Errores)> CrearAsync(
-            AerolineaMongoContext db, string usuarioId, string vueloId, List<int> asientos, List<Pasajero> datosPasajeros)
+            AerolineaMongoContext db, string usuarioId, string vueloId, List<int> asientos, List<Pasajero> datosPasajeros, bool esCliente)
         {
             var errores = new List<ValidationResult>();
 
@@ -114,6 +133,18 @@ namespace AerolineaVIP_Core.Models
                 errores.Add(new ValidationResult($"El asiento #{numero} ya fue ocupado por otra persona. Elija otro.", new[] { string.Empty }));
             }
 
+            // RF-022: un cliente no puede tener dos reservas activas en el mismo vuelo
+            if (esCliente)
+            {
+                var idsActivas = ocupadas.Select(a => a.reservaId).Distinct().ToList();
+                var duplicada = await db.Reservas
+                    .Find(Builders<Reserva>.Filter.In(r => r._id, idsActivas)
+                        & Builders<Reserva>.Filter.Eq(r => r.usuarioId, usuarioId))
+                    .AnyAsync();
+                if (duplicada)
+                    errores.Add(new ValidationResult("Ya tiene una reserva activa para este vuelo.", new[] { string.Empty }));
+            }
+
             if (errores.Count > 0) return (null, null, errores);
 
             // 5. Resuelve (o crea) el Pasajero de cada asiento por su documento
@@ -136,6 +167,18 @@ namespace AerolineaVIP_Core.Models
             }
 
             if (errores.Count > 0) return (null, null, errores);
+
+            // RF-017: el mismo pasajero no puede ocupar dos asientos del mismo vuelo
+            var repetidoEnFormulario = pasajerosResueltos
+                .GroupBy(p => p.tipoDocumento.codigo + "|" + p.numeroDocumento)
+                .Any(g => g.Count() > 1);
+            var yaEnElVuelo = pasajerosResueltos
+                .Any(p => p.idSql != 0 && ocupadas.Any(a => a.pasajeroId == p._id));
+            if (repetidoEnFormulario || yaEnElVuelo)
+            {
+                errores.Add(new ValidationResult("Un mismo pasajero no puede ocupar dos asientos en este vuelo.", new[] { string.Empty }));
+                return (null, null, errores);
+            }
 
             // 6. Guarda en MongoDB los pasajeros que eran nuevos (los que ya existían no se tocan)
             foreach (var pasajero in pasajerosResueltos.Where(p => p.idSql == 0))
@@ -180,7 +223,18 @@ namespace AerolineaVIP_Core.Models
 
             // 9. Inserta la reserva y sus asignaciones (los pasajeros nuevos ya se insertaron en el paso 6)
             await db.Reservas.InsertOneAsync(reserva);
-            await db.Asignaciones.InsertManyAsync(asignaciones);
+            try
+            {
+                await db.Asignaciones.InsertManyAsync(asignaciones);
+            }
+            catch (MongoBulkWriteException<Asignacion>)
+            {
+                // CP-013: otro cliente ganó el asiento; se deshace esta reserva
+                await db.Asignaciones.DeleteManyAsync(a => a.reservaId == reserva._id);
+                await db.Reservas.DeleteOneAsync(r => r._id == reserva._id);
+                errores.Add(new ValidationResult("Un asiento acaba de ser ocupado por otra persona. Elija otro.", new[] { string.Empty }));
+                return (null, null, errores);
+            }
 
             return (reserva, asignaciones, errores);
         }
@@ -233,6 +287,12 @@ namespace AerolineaVIP_Core.Models
             if (reserva.estado == EstadoCancelada)
             {
                 errores.Add(new ValidationResult("Esta reserva ya está cancelada.", new[] { string.Empty }));
+                return errores;
+            }
+
+            if (reserva.estado == EstadoExpirada)
+            {
+                errores.Add(new ValidationResult("Esta reserva ya expiró.", new[] { string.Empty }));
                 return errores;
             }
 

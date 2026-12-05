@@ -117,6 +117,12 @@ namespace AerolineaVIP_Core.Models
         // Medianoche de hoy en UTC: las fechas de operación se guardan a las 00:00 UTC
         public static DateTime HoyUtc() => DateTime.SpecifyKind(DateTime.Today, DateTimeKind.Utc);
 
+        // Los horarios de vuelo están en hora de Ecuador continental (UTC-5, sin horario de verano)
+        public static DateTime AhoraEcuador() => DateTime.UtcNow.AddHours(-5);
+
+        public DateTime SalidaProgramada() =>
+            fechaOperacion.Date + TimeSpan.Parse(frecuencia.horaSalida, System.Globalization.CultureInfo.InvariantCulture);
+
         // Cuenta cuántos asientos ocupa cada vuelo y lo asigna a cada vuelo de la lista
         public static void CalcularOcupacion(IEnumerable<Vuelo> vuelos, IEnumerable<Asignacion> asignacionesQueOcupan)
         {

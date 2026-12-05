@@ -116,3 +116,16 @@
         }
     </div>
 </div>
+
+<div class="card shadow-sm mt-4">
+    <div class="card-header bg-white"><h3 class="h5 mb-0">Actividad comercial del período</h3></div>
+    <div class="card-body">
+        <table class="table mb-0">
+            <tr><th>Compras</th><td>@ViewData["Compras"] (@ViewData["TotalCompras"])</td></tr>
+            <tr><th>Pagos aprobados</th><td>@ViewData["PagosAprobados"]</td></tr>
+            <tr><th>Pagos rechazados</th><td>@ViewData["PagosRechazados"]</td></tr>
+            <tr><th>Reservas canceladas (creadas en el período)</th><td>@ViewData["Canceladas"]</td></tr>
+            <tr><th>Notas de crédito</th><td>@ViewData["NotasCredito"] (@ViewData["TotalDevuelto"])</td></tr>
+        </table>
+    </div>
+</div>

@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
+using AerolineaVIP_Core.Roles;
 
 namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
 {
@@ -162,6 +163,9 @@ namespace AerolineaVIP_Core.Areas.Identity.Pages.Account
                     result = await _userManager.AddLoginAsync(user, info);
                     if (result.Succeeded)
                     {
+                        // MOD-13: toda cuenta externa nueva entra con el rol Pasajero
+                        await _userManager.AddToRoleAsync(user, NombresRol.Pasajero);
+
                         _logger.LogInformation("User created an account using {Name} provider.", info.LoginProvider);
 
                         var userId = await _userManager.GetUserIdAsync(user);

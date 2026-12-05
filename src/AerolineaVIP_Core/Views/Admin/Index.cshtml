@@ -240,3 +240,18 @@
         }
     </div>
 </section>
+
+<section class="card shadow-sm mt-4">
+    <div class="card-header bg-white"><h3 class="h5 mb-0">Compras recientes</h3></div>
+    <div class="card-body p-0">
+        <table class="table mb-0">
+            <thead><tr><th>Fecha (UTC)</th><th>Importe</th><th>Estado</th></tr></thead>
+            <tbody>
+                @foreach (var compra in ViewData["ComprasRecientes"] as List<Compra> ?? new())
+                {
+                    <tr><td>@compra.FechaTexto</td><td>@compra.ImporteTexto</td><td>@compra.estado</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

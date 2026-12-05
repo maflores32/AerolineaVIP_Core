@@ -158,6 +158,21 @@ using (var scope = app.Services.CreateScope())
 }
 //************************************************************************************
 
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        await Asignacion.CrearIndiceAsientoUnicoAsync(services.GetRequiredService<AerolineaMongoContext>());
+        await Compra.CrearIndiceIdempotenciaAsync(services.GetRequiredService<AerolineaMongoContext>());
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "No se pudo crear el índice de asiento único.");
+    }
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
