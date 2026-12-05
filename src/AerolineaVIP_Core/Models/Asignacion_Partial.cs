@@ -34,6 +34,19 @@ namespace AerolineaVIP_Core.Models
             _ => "bg-secondary"
         };
 
+        // RF-050: un asiento solo puede tener una asignación activa por vuelo
+        public static async Task CrearIndiceAsientoUnicoAsync(AerolineaMongoContext db)
+        {
+            var claves = Builders<Asignacion>.IndexKeys.Ascending(a => a.vueloId).Ascending(a => a.numeroAsiento);
+            var opciones = new CreateIndexOptions<Asignacion>
+            {
+                Name = "ux_asiento_activo",
+                Unique = true,
+                PartialFilterExpression = Builders<Asignacion>.Filter.In(a => a.estado, new[] { EstadoPendiente, EstadoConfirmada })
+            };
+            await db.Asignaciones.Indexes.CreateOneAsync(new CreateIndexModel<Asignacion>(claves, opciones));
+        }
+
         // ---------- LÓGICA DE NEGOCIO: CONSULTA POR RESERVA ----------
 
         public static async Task<List<Asignacion>> DeReservaAsync(AerolineaMongoContext db, string reservaId) =>
@@ -67,13 +80,10 @@ namespace AerolineaVIP_Core.Models
         {
             if (!Vuelo.EstadosVendibles.Contains(vuelo.estado)) return false;
 
-            var horaSalida = TimeSpan.Parse(vuelo.frecuencia.horaSalida, CultureInfo.InvariantCulture);
-            var salidaProgramada = vuelo.fechaOperacion.Date + horaSalida;
-            var abre = salidaProgramada.AddHours(-24);
-            var cierra = salidaProgramada.AddMinutes(-60);
-            var ahora = DateTime.UtcNow;
+            var salida = vuelo.SalidaProgramada();
+            var ahora = Vuelo.AhoraEcuador();
 
-            return ahora >= abre && ahora <= cierra;
+            return ahora >= salida.AddHours(-24) && ahora <= salida.AddMinutes(-60);
         }
 
         // Registra el check-in de una asignación. Solo procede sobre asientos CONFIRMADOS

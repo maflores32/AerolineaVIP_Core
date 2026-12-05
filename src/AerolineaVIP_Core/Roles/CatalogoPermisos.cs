@@ -73,10 +73,10 @@ namespace AerolineaVIP_Core.Roles
     public static class PermisosPredeterminados
     {
         public const string MarcaSiembra = "PermissionSeed";
-        // v2: corrige la matriz de Pasajero (ver PermisosPredeterminados.Para). Subir este número
+        // v3: corrige la matriz de Pasajero (ver PermisosPredeterminados.Para). Subir este número
         // cuando la matriz cambie hace que RolesUsuarios.InitializeRoles vuelva a sembrar los
         // permisos predeterminados de ese rol la próxima vez que arranque la aplicación.
-        public const string VersionSiembra = "v2";
+        public const string VersionSiembra = "v3";
 
         public static IEnumerable<string> Para(string rol)
         {
@@ -108,7 +108,8 @@ namespace AerolineaVIP_Core.Roles
                         .Concat(Mod(ModulosPermiso.Reservas, V, C, A))
                         .Concat(Mod(ModulosPermiso.Compras, V, C))
                         .Concat(Mod(ModulosPermiso.CheckIn, V, C))
-                        .Concat(Mod(ModulosPermiso.Comprobantes, V));
+                        .Concat(Mod(ModulosPermiso.Comprobantes, V))
+                        .Concat(Mod(ModulosPermiso.Itinerarios, V));
 
                 default:
                     return Enumerable.Empty<string>();

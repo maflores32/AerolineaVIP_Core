@@ -78,9 +78,21 @@ namespace AerolineaVIP_Core.Models
         // intento fallido registrado y la reserva no se toca (se puede reintentar).
         public static async Task<(Compra? Compra, List<ValidationResult> Errores)> ProcesarPagoAsync(
             AerolineaMongoContext db, string reservaId,
-            string metodoPagoCodigo, string marcaTarjetaCodigo, string? nombreTitular, string? numeroTarjeta, string? cvv)
+            string metodoPagoCodigo, string marcaTarjetaCodigo, string? nombreTitular, string? numeroTarjeta, string? cvv, string claveIdempotencia)
         {
             var errores = new List<ValidationResult>();
+
+            if (string.IsNullOrWhiteSpace(claveIdempotencia))
+            {
+                errores.Add(new ValidationResult("Vuelva a abrir la pantalla de pago.", new[] { string.Empty }));
+                return (null, errores);
+            }
+
+            // CP-028: si este envío ya se procesó, se devuelve la misma compra sin cobrar otra vez
+            var previa = await db.Compras
+                .Find(c => c.claveIdempotencia == claveIdempotencia && c.reservaId == reservaId)
+                .FirstOrDefaultAsync();
+            if (previa != null) return (previa, errores);
 
             var reserva = await db.Reservas.Find(r => r._id == reservaId).FirstOrDefaultAsync();
             if (reserva == null)
@@ -184,12 +196,20 @@ namespace AerolineaVIP_Core.Models
                 importe = importe,
                 moneda = "USD",
                 estado = aprobado ? EstadoPagada : EstadoPendiente,
-                claveIdempotencia = Guid.NewGuid().ToString(),
+                claveIdempotencia = claveIdempotencia,
                 pagos = new List<PagoCompra> { pago },
                 comprobantes = comprobantes
             };
 
-            await db.Compras.InsertOneAsync(compra);
+            try
+            {
+                await db.Compras.InsertOneAsync(compra);
+            }
+            catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+            {
+                errores.Add(new ValidationResult("El pago ya se está procesando. Revise sus comprobantes.", new[] { string.Empty }));
+                return (null, errores);
+            }
 
             if (aprobado)
             {
@@ -206,6 +226,12 @@ namespace AerolineaVIP_Core.Models
             return (compra, errores);
         }
 
+        // CP-028: índice único para que no se repita una compra con la misma clave
+        public static async Task CrearIndiceIdempotenciaAsync(AerolineaMongoContext db) =>
+            await db.Compras.Indexes.CreateOneAsync(new CreateIndexModel<Compra>(
+                Builders<Compra>.IndexKeys.Ascending(c => c.claveIdempotencia),
+                new CreateIndexOptions { Unique = true, Name = "ux_clave_idempotencia" }));
+
         // ---------- LÓGICA DE NEGOCIO: CANCELACIÓN Y REEMBOLSO (DP-08) ----------
 
         // La invoca Reserva.CancelarAsync. Si la reserva tenía una compra PAGADA, la anula y emite
@@ -219,9 +245,7 @@ namespace AerolineaVIP_Core.Models
                 .FirstOrDefaultAsync();
             if (compra == null) return;
 
-            var horaSalida = TimeSpan.Parse(vuelo.frecuencia.horaSalida, CultureInfo.InvariantCulture);
-            var salidaProgramada = vuelo.fechaOperacion.Date + horaSalida;
-            var horasRestantes = (salidaProgramada - DateTime.UtcNow).TotalHours;
+            var horasRestantes = (vuelo.SalidaProgramada() - Vuelo.AhoraEcuador()).TotalHours;
 
             var porcentaje = horasRestantes >= HorasLimiteReembolsoTotal
                 ? PorcentajeReembolsoATiempo
@@ -286,6 +310,36 @@ namespace AerolineaVIP_Core.Models
                 .Find(filtroCompras)
                 .SortByDescending(c => c.fechaCompra)
                 .ToListAsync();
+        }
+
+        // MOD-12: últimas compras para el panel
+        public static async Task<List<Compra>> RecientesAsync(AerolineaMongoContext db, int cantidad = 5) =>
+            await db.Compras.Find(Builders<Compra>.Filter.Empty)
+                .SortByDescending(c => c.fechaCompra)
+                .Limit(cantidad)
+                .ToListAsync();
+
+        // RF-046: compras, pagos y cancelaciones del período (fechas en hora de Ecuador)
+        public static async Task<(int Compras, decimal TotalCompras, int PagosAprobados, int PagosRechazados,
+            int ReservasCanceladas, int NotasCredito, decimal TotalDevuelto)>
+            ResumenComercialAsync(AerolineaMongoContext db, DateTime desde, DateTime hasta)
+        {
+            bool EnRango(DateTime utc) => utc.AddHours(-5).Date >= desde.Date && utc.AddHours(-5).Date <= hasta.Date;
+
+            var todas = await db.Compras.Find(Builders<Compra>.Filter.Empty).ToListAsync();
+            var compras = todas.Where(c => c.estado != EstadoPendiente && EnRango(c.fechaCompra)).ToList();
+            var pagos = todas.SelectMany(c => c.pagos).Where(p => EnRango(p.fechaPago)).ToList();
+            var notas = todas.SelectMany(c => c.comprobantes)
+                .Where(n => n.tipo == TipoComprobanteNotaCredito && EnRango(n.fechaEmision))
+                .ToList();
+
+            var canceladas = await db.Reservas.Find(r => r.estado == Reserva.EstadoCancelada).ToListAsync();
+
+            return (compras.Count, compras.Sum(c => c.importe),
+                pagos.Count(p => p.estado == EstadoPagoAprobado),
+                pagos.Count(p => p.estado == EstadoPagoRechazado),
+                canceladas.Count(r => EnRango(r.fechaCreacion)),
+                notas.Count, notas.Sum(n => n.montoCredito ?? 0m));
         }
     }
 

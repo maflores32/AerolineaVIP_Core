@@ -92,7 +92,7 @@ namespace AerolineaVIP_Core.Controllers
             if (ModelState.IsValid)
             {
                 List<ValidationResult> errores;
-                (reserva, _, errores) = await Reserva.CrearAsync(_context, usuarioId, vueloId, asientos, pasajeros);
+                (reserva, _, errores) = await Reserva.CrearAsync(_context, usuarioId, vueloId, asientos, pasajeros, !EsStaff());
                 AgregarErrores(errores);
             }
 
@@ -117,6 +117,8 @@ namespace AerolineaVIP_Core.Controllers
         [AutorizarPermiso(Mod, AccionesPermiso.Ver)]
         public async Task<IActionResult> Mis(string? estado)
         {
+            await Reserva.ExpirarPendientesAsync(_context);
+
             var esStaff = EsStaff();
             var usuarioId = esStaff ? null : _userManager.GetUserId(User);
 
@@ -149,6 +151,8 @@ namespace AerolineaVIP_Core.Controllers
         [AutorizarPermiso(Mod, AccionesPermiso.Ver)]
         public async Task<IActionResult> Details(string id)
         {
+            await Reserva.ExpirarPendientesAsync(_context);
+
             if (!IdValido(id)) return NotFound();
 
             var reserva = await _context.Reservas.Find(r => r._id == id).FirstOrDefaultAsync();

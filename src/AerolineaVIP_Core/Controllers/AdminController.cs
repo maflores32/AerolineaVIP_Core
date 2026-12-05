@@ -3,6 +3,7 @@ using AerolineaVIP_Core.Roles;
 using AerolineaVIP_Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using AerolineaVIP_Core.Data;
 
 namespace AerolineaVIP_Core.Controllers
 {
@@ -15,11 +16,13 @@ namespace AerolineaVIP_Core.Controllers
     public class AdminController : Controller
     {
         private readonly ServicioReportes _reportes;
+        private readonly AerolineaMongoContext _context;
         private readonly ILogger<AdminController> _logger;
 
-        public AdminController(ServicioReportes reportes, ILogger<AdminController> logger)
+        public AdminController(ServicioReportes reportes, AerolineaMongoContext context, ILogger<AdminController> logger)
         {
             _reportes = reportes;
+            _context = context;
             _logger = logger;
         }
 
@@ -69,6 +72,17 @@ namespace AerolineaVIP_Core.Controllers
                 ViewData["AsientosComercializados"] = r.AsientosComercializados;
                 ViewData["PorcentajeOcupacionPromedio"] = r.PorcentajeOcupacionPromedio;
                 ViewData["EstadosVuelo"] = r.EstadosVuelo;
+
+                var resumen = await Compra.ResumenComercialAsync(_context, desde!.Value, hasta!.Value);
+
+                ViewData["Compras"] = resumen.Compras;
+                ViewData["TotalCompras"] = ServicioReportes.Moneda(resumen.TotalCompras);
+                ViewData["PagosAprobados"] = resumen.PagosAprobados;
+                ViewData["PagosRechazados"] = resumen.PagosRechazados;
+                ViewData["Canceladas"] = resumen.ReservasCanceladas;
+                ViewData["NotasCredito"] = resumen.NotasCredito;
+                ViewData["TotalDevuelto"] = ServicioReportes.Moneda(resumen.TotalDevuelto);
+                ViewData["ComprasRecientes"] = await Compra.RecientesAsync(_context);
 
                 return View(vista, r.Vuelos);
             }

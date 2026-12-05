@@ -48,6 +48,8 @@ namespace AerolineaVIP_Core.Data
         // Estados de asignacion que ocupan un asiento (PENDIENTE y CONFIRMADA en el catalogo)
         public async Task<List<Asignacion>> ObtenerAsignacionesQueOcupanAsync(FilterDefinition<Asignacion> filtro)
         {
+            await Reserva.ExpirarPendientesAsync(this);
+
             var estadosQueOcupan = await Catalogos
                 .Find(c => c.tipo == "EstadoAsignacion" && c.ocupaInventario == true)
                 .Project(c => c.codigo)

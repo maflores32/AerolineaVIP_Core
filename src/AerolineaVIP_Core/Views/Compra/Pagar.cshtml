@@ -80,6 +80,7 @@
             <form method="post" asp-action="Procesar" id="formPago">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="reservaId" value="@Model._id" />
+                <input type="hidden" name="claveIdempotencia" value="@ViewData["Clave"]" />
 
                 <div class="row g-3">
                     <div class="col-md-6">
