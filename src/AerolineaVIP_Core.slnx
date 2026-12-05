@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="../pruebas/AerolineaVIP.Pruebas/AerolineaVIP.Pruebas.csproj" Id="69be0d35-142b-432c-ad87-d3865ebeec39" />
   <Project Path="AerolineaVIP_Core/AerolineaVIP_Core.csproj" />
 </Solution>
