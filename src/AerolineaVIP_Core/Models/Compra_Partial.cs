@@ -43,8 +43,14 @@ namespace AerolineaVIP_Core.Models
         // se siguen tratando como el precio final que paga el pasajero (ya incluyen el IVA), así que
         // el desglose se calcula hacia atrás, sin cambiar ningún monto que ya se venía cobrando.
         public const decimal PorcentajeIva = 0.15m;
-        [BsonIgnore] public decimal Subtotal => Math.Round(importe / (1 + PorcentajeIva), 2, MidpointRounding.AwayFromZero);
-        [BsonIgnore] public decimal Iva => importe - Subtotal;
+
+        // El total ya incluye el IVA: el desglose se calcula hacia atrás
+        public static decimal CalcularSubtotal(decimal total) =>
+            Math.Round(total / (1 + PorcentajeIva), 2, MidpointRounding.AwayFromZero);
+        public static decimal CalcularIva(decimal total) => total - CalcularSubtotal(total);
+
+        [BsonIgnore] public decimal Subtotal => CalcularSubtotal(importe);
+        [BsonIgnore] public decimal Iva => CalcularIva(importe);
         [BsonIgnore] public string SubtotalTexto => "$ " + Subtotal.ToString("N2", CultureInfo.InvariantCulture);
         [BsonIgnore] public string IvaTexto => "$ " + Iva.ToString("N2", CultureInfo.InvariantCulture);
 
@@ -119,7 +125,7 @@ namespace AerolineaVIP_Core.Models
 
             if (errores.Count > 0) return (null, errores);
 
-            var importe = asignaciones.Sum(a => a.importeTramo);
+            var importe = Asignacion.CalcularTotal(asignaciones);
             var ultimosCuatro = numeroLimpio.Length >= 4 ? numeroLimpio[^4..] : numeroLimpio.PadLeft(4, '0');
 
             // Simulación académica del banco (DP-06): se rechaza solo la tarjeta de prueba

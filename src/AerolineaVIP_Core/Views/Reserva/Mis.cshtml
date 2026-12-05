@@ -65,7 +65,7 @@ else
                     {
                         var asignaciones = asignacionesPorReserva.GetValueOrDefault(reserva._id, new List<Asignacion>());
                         var vuelo = asignaciones.Count > 0 ? vuelosPorId.GetValueOrDefault(asignaciones[0].vueloId) : null;
-                        var total = asignaciones.Sum(a => a.importeTramo);
+                        var total = Asignacion.CalcularTotal(asignaciones);
 
                         <tr>
                             <td><strong>@reserva.CodigoTexto</strong><br /><small class="text-muted">Creada: @reserva.FechaTexto</small></td>

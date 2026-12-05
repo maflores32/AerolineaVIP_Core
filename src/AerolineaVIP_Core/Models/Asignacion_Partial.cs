@@ -39,6 +39,10 @@ namespace AerolineaVIP_Core.Models
         public static async Task<List<Asignacion>> DeReservaAsync(AerolineaMongoContext db, string reservaId) =>
             await db.Asignaciones.Find(a => a.reservaId == reservaId).SortBy(a => a.numeroAsiento).ToListAsync();
 
+        // Total a pagar: suma de los tramos de las asignaciones
+        public static decimal CalcularTotal(IEnumerable<Asignacion> asignaciones) =>
+            asignaciones.Sum(a => a.importeTramo);
+
         // ---------- LÓGICA DE NEGOCIO: CONFIRMACIÓN DE PAGO (la invoca Compra) ----------
 
         // Pasa a CONFIRMADA todas las asignaciones PENDIENTES de una reserva ya pagada
@@ -48,6 +52,11 @@ namespace AerolineaVIP_Core.Models
                 Builders<Asignacion>.Filter.Eq(a => a.reservaId, reservaId) & Builders<Asignacion>.Filter.Eq(a => a.estado, EstadoPendiente),
                 Builders<Asignacion>.Update.Set(a => a.estado, EstadoConfirmada));
         }
+
+        public static string? ValidarReservaParaCheckIn(Reserva reserva) =>
+            reserva.estado == Reserva.EstadoConfirmada
+                ? null
+                : "El check-in solo está disponible para reservas CONFIRMADAS (con la compra ya pagada).";
 
         // ---------- LÓGICA DE NEGOCIO: CHECK-IN (pantalla 15) ----------
 

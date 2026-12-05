@@ -6,7 +6,7 @@
     var vuelo = ViewData["Vuelo"] as Vuelo;
     var asignaciones = ViewData["Asignaciones"] as List<Asignacion> ?? new();
     var pasajerosPorId = ViewData["PasajerosPorId"] as Dictionary<string, Pasajero> ?? new();
-    var total = asignaciones.Sum(a => a.importeTramo);
+    var total = Asignacion.CalcularTotal(asignaciones);
 }
 
 @* PANTALLA 14: gestión de reserva y cancelación *@

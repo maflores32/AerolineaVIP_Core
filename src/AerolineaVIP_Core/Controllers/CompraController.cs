@@ -55,7 +55,7 @@ namespace AerolineaVIP_Core.Controllers
             await CargarCatalogosPagoAsync();
             ViewData["Asignaciones"] = asignaciones;
             ViewData["Vuelo"] = vuelo;
-            ViewData["Total"] = asignaciones.Sum(a => a.importeTramo);
+            ViewData["Total"] = Asignacion.CalcularTotal(asignaciones);
             return View(reserva);
         }
 
